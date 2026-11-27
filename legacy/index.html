@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopBMC Badminton Store | Trang chủ (Legacy)</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="site-header-host"></div>
+
+    <main>
+      <section class="hero-slider" aria-label="Banner khuyến mãi">
+        <div class="hero-slide active">
+          <img
+            src="../public/images/01-huyen-thoai-nguyen-tien-minh-1696592877730288972685.webp"
+            alt="Huyền thoại cầu lông Nguyễn Tiến Minh"
+          />
+        </div>
+        <div class="hero-slide">
+          <img src="../public/images/1000z-launch-website-banner_1695177885.webp" alt="Yonex Nanoflare 1000Z" />
+        </div>
+        <div class="hero-slide">
+          <img src="../public/images/tl2.jpg" alt="Bộ sưu tập vợt mới" />
+        </div>
+        <div class="hero-slide">
+          <img src="../public/images/tl3.jpg" alt="Giày cầu lông thi đấu" />
+        </div>
+        <div class="hero-slide">
+          <img src="../public/images/ac.png" alt="Phụ kiện cầu lông chính hãng" />
+        </div>
+        <div class="hero-slide">
+          <img src="../public/images/ac2.webp" alt="Trang phục thi đấu cầu lông" />
+        </div>
+
+        <div class="slider-controls">
+          <button type="button" class="slider-btn" id="slider-prev" aria-label="Slide trước">‹</button>
+          <button type="button" class="slider-btn" id="slider-next" aria-label="Slide sau">›</button>
+        </div>
+        <div class="slider-dots" id="slider-dots"></div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <h1 class="section-title">Danh mục nổi bật</h1>
+            <a class="section-link" href="products.html">Xem tất cả 60 sản phẩm →</a>
+          </div>
+          <div class="category-grid">
+            <a class="category-card" href="products.html?category=rackets">
+              <img
+                src="../public/images/vot-cau-long-la-phu-kien-de-choi-cau-long.jpg"
+                alt="Vợt cầu lông"
+                loading="lazy"
+              />
+              <div class="category-label">Vợt Cầu Lông (15)</div>
+            </a>
+            <a class="category-card" href="products.html?category=shoes">
+              <img
+                src="../public/images/z5439128163323_8252497ca3f2b955f735454de9b51ef4_e8a184013a3b40668b53c160cf1d4f6e_master.webp"
+                alt="Giày cầu lông"
+                loading="lazy"
+              />
+              <div class="category-label">Giày Cầu Lông (15)</div>
+            </a>
+            <a class="category-card" href="products.html?category=apparel">
+              <img src="../public/images/the-first-xanh-ya.jpg" alt="Áo quần cầu lông" loading="lazy" />
+              <div class="category-label">Áo Quần Cầu Lông (15)</div>
+            </a>
+            <a class="category-card" href="products.html?category=accessories">
+              <img src="../public/images/phu-kien-cau-long.jpg" alt="Phụ kiện cầu lông" loading="lazy" />
+              <div class="category-label">Phụ Kiện Cầu Lông (15)</div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top: 0">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">Sản phẩm nổi bật</h2>
+            <a class="section-link" href="products.html">Khám phá thêm →</a>
+          </div>
+          <div class="product-grid" id="featured-products-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer-host"></div>
+
+    <script src="js/products-data.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

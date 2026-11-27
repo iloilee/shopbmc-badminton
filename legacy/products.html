@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sản phẩm | ShopBMC Badminton Store (Legacy)</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="site-header-host"></div>
+
+    <main class="section">
+      <div class="container">
+        <div class="section-header">
+          <h1 class="section-title" id="catalog-title">Tất cả sản phẩm</h1>
+          <span id="catalog-count" style="color: #6b7280; font-weight: 700"></span>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="filter-category">Danh mục</label>
+            <select id="filter-category">
+              <option value="all">Tất cả danh mục</option>
+              <option value="rackets">Vợt cầu lông</option>
+              <option value="shoes">Giày cầu lông</option>
+              <option value="apparel">Áo quần cầu lông</option>
+              <option value="accessories">Phụ kiện cầu lông</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-brand">Thương hiệu</label>
+            <select id="filter-brand">
+              <option value="all">Tất cả thương hiệu</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-price">Khoảng giá</label>
+            <select id="filter-price">
+              <option value="all">Tất cả mức giá</option>
+              <option value="under-1m">Dưới 1.000.000đ</option>
+              <option value="1m-3m">1.000.000đ – 3.000.000đ</option>
+              <option value="over-3m">Trên 3.000.000đ</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-sort">Sắp xếp</label>
+            <select id="filter-sort">
+              <option value="default">Mặc định</option>
+              <option value="price-asc">Giá tăng dần</option>
+              <option value="price-desc">Giá giảm dần</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="product-grid" id="catalog-grid"></div>
+
+        <section class="guide-card">
+          <h2>Tư vấn chọn trang bị cầu lông</h2>
+          <p id="category-guide-text"></p>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer-host"></div>
+
+    <script src="js/products-data.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
