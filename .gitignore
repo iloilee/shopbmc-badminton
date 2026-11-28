@@ -23,6 +23,7 @@ data/store.db-wal
 # Testing & logs
 coverage/
 *.log
+*.tsbuildinfo
 npm-debug.log*
 .DS_Store
 Thumbs.db

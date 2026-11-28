@@ -1,0 +1,668 @@
+"use client";
+
+import {
+  AlertTriangle,
+  LogOut,
+  Package,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  CATEGORY_LABELS,
+  formatVnd,
+  ORDER_STATUS_META,
+} from "@/lib/format";
+import type {
+  AdminStats,
+  CategoryKey,
+  Order,
+  OrderStatus,
+  Product,
+} from "@/lib/types";
+
+interface ProductFormState {
+  id: number | null;
+  name: string;
+  brand: string;
+  category: CategoryKey;
+  price: string;
+  stock: string;
+  image: string;
+  badge: string;
+  variantsText: string;
+  description: string;
+  featured: boolean;
+}
+
+const EMPTY_FORM: ProductFormState = {
+  id: null,
+  name: "",
+  brand: "Yonex",
+  category: "rackets",
+  price: "1500000",
+  stock: "15",
+  image: "/images/vot-cau-long-yonex-nanoflare-700-pro-chinh-hang_1727042472.webp",
+  badge: "",
+  variantsText: "3U G5, 4U G5",
+  description: "Sản phẩm cầu lông chính hãng được bổ sung từ bảng quản trị.",
+  featured: false,
+};
+
+export function AdminDashboard() {
+  const [checking, setChecking] = useState(true);
+  const [adminUser, setAdminUser] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [tab, setTab] = useState<"products" | "orders">("products");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [search, setSearch] = useState("");
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const loadAdminData = useCallback(async () => {
+    const [prodRes, ordRes] = await Promise.all([
+      fetch("/api/products?limit=100"),
+      fetch("/api/orders"),
+    ]);
+    if (prodRes.ok) {
+      const pData = await prodRes.json();
+      setProducts(pData.items || []);
+    }
+    if (ordRes.ok) {
+      const oData = await ordRes.json();
+      setOrders(oData.orders || []);
+      setStats(oData.stats || null);
+    }
+  }, []);
+
+  useEffect(() => {
+    async function checkSession() {
+      try {
+        const res = await fetch("/api/admin/me");
+        if (res.ok) {
+          const data = await res.json();
+          setAdminUser(data.username);
+          await loadAdminData();
+        }
+      } finally {
+        setChecking(false);
+      }
+    }
+    checkSession();
+  }, [loadAdminData]);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAuthError(data.error || "Đăng nhập thất bại.");
+      return;
+    }
+    setAdminUser(data.username);
+    setPassword("");
+    await loadAdminData();
+  }
+
+  async function handleLogout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    setAdminUser(null);
+    setOrders([]);
+    setStats(null);
+  }
+
+  function openEdit(p: Product) {
+    setFormError(null);
+    setForm({
+      id: p.id,
+      name: p.name,
+      brand: p.brand,
+      category: p.category,
+      price: String(p.price),
+      stock: String(p.stock),
+      image: p.image,
+      badge: p.badge || "",
+      variantsText: p.variants.join(", "),
+      description: p.description,
+      featured: p.featured,
+    });
+    setFormOpen(true);
+  }
+
+  async function handleSaveProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name,
+        brand: form.brand,
+        category: form.category,
+        price: Number(form.price),
+        stock: Number(form.stock),
+        image: form.image,
+        badge: form.badge.trim() || null,
+        variants: form.variantsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        specs: { "Thương hiệu": form.brand },
+        description: form.description,
+        featured: form.featured,
+      };
+
+      const url = form.id ? `/api/products/${form.id}` : "/api/products";
+      const method = form.id ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "Không thể lưu sản phẩm.");
+      } else {
+        setFormOpen(false);
+        await loadAdminData();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteProduct(id: number, name: string) {
+    if (!window.confirm(`Xác nhận xóa "${name}" khỏi kho hàng?`)) return;
+    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      await loadAdminData();
+    }
+  }
+
+  async function handleOrderStatusChange(code: string, status: OrderStatus) {
+    const res = await fetch(`/api/orders/${encodeURIComponent(code)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      await loadAdminData();
+    }
+  }
+
+  if (checking) {
+    return (
+      <div className="py-16 text-center text-sm text-stone-500">
+        Đang kiểm tra phiên đăng nhập...
+      </div>
+    );
+  }
+
+  if (!adminUser) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <form
+          onSubmit={handleLogin}
+          className="rounded-3xl border border-stone-200 bg-white p-8 shadow-sm space-y-5"
+        >
+          <div className="text-center space-y-2">
+            <ShieldCheck className="w-10 h-10 text-orange-600 mx-auto" />
+            <h1 className="text-2xl font-extrabold text-slate-900">
+              Đăng nhập Quản trị
+            </h1>
+            <p className="text-xs text-stone-500">
+              Sử dụng tài khoản cấu hình trong file <code>.env.local</code>{" "}
+              (xem hướng dẫn trong <code>README.md</code>).
+            </p>
+          </div>
+
+          {authError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+              {authError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Tài khoản
+            </label>
+            <input
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Mật khẩu
+            </label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-teal-700 cursor-pointer"
+          >
+            Đăng nhập
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const filteredProducts = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(search.toLowerCase()) ||
+      p.brand.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+            Admin Portal · {adminUser}
+          </span>
+          <h1 className="text-3xl font-extrabold text-slate-900 mt-1">
+            Quản lý Cửa hàng & Đơn hàng
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          Đăng xuất
+        </button>
+      </div>
+
+      {stats && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500">
+              Doanh thu (trừ đơn hủy)
+            </span>
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-orange-600">
+              {formatVnd(stats.totalRevenue)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500">
+              Tổng đơn hàng
+            </span>
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900">
+              {stats.totalOrders}{" "}
+              <span className="text-xs font-medium text-amber-600">
+                ({stats.pendingOrders} chờ xác nhận)
+              </span>
+            </p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500">
+              Sản phẩm trong SQLite
+            </span>
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-teal-700">
+              {stats.totalProducts}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500 inline-flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+              Sắp hết hàng (≤ 10)
+            </span>
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900">
+              {stats.lowStockCount}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 border-b border-stone-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setTab("products")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold cursor-pointer ${
+            tab === "products"
+              ? "bg-slate-900 text-white"
+              : "bg-white border border-stone-200 text-slate-700"
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          Sản phẩm ({products.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("orders")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold cursor-pointer ${
+            tab === "orders"
+              ? "bg-slate-900 text-white"
+              : "bg-white border border-stone-200 text-slate-700"
+          }`}
+        >
+          <ShoppingBag className="w-4 h-4" />
+          Đơn hàng ({orders.length})
+        </button>
+      </div>
+
+      {tab === "products" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Lọc sản phẩm theo tên hoặc hãng..."
+              className="w-full sm:w-80 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setFormError(null);
+                setForm(EMPTY_FORM);
+                setFormOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Thêm sản phẩm mới
+            </button>
+          </div>
+
+          {formOpen && (
+            <form
+              onSubmit={handleSaveProduct}
+              className="rounded-2xl border border-orange-200 bg-white p-6 shadow-md space-y-4"
+            >
+              <h2 className="text-lg font-bold text-slate-900">
+                {form.id ? `Chỉnh sửa sản phẩm #${form.id}` : "Thêm sản phẩm mới"}
+              </h2>
+              {formError && (
+                <div className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800">
+                  {formError}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Tên sản phẩm *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Thương hiệu *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.brand}
+                    onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Danh mục
+                  </label>
+                  <select
+                    value={form.category}
+                    onChange={(e) =>
+                      setForm({ ...form, category: e.target.value as CategoryKey })
+                    }
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                  >
+                    {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Giá bán (VNĐ) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1000}
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm font-mono-num"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Tồn kho *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    value={form.stock}
+                    onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm font-mono-num"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Đường dẫn ảnh (/images/...) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.image}
+                    onChange={(e) => setForm({ ...form, image: e.target.value })}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                    Phân loại (cách nhau dấu phẩy)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.variantsText}
+                    onChange={(e) =>
+                      setForm({ ...form, variantsText: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-600 mb-1">
+                  Mô tả sản phẩm *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.featured}
+                    onChange={(e) =>
+                      setForm({ ...form, featured: e.target.checked })
+                    }
+                  />
+                  Hiển thị ở mục Sản phẩm nổi bật
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormOpen(false)}
+                    className="rounded-xl border border-stone-200 px-4 py-2 text-sm font-bold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl bg-teal-700 px-5 py-2 text-sm font-bold text-white hover:bg-teal-800 cursor-pointer"
+                  >
+                    {saving ? "Đang lưu..." : "Lưu vào SQLite"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+                <tr>
+                  <th className="px-4 py-3">Sản phẩm</th>
+                  <th className="px-4 py-3">Danh mục</th>
+                  <th className="px-4 py-3">Giá bán</th>
+                  <th className="px-4 py-3">Kho</th>
+                  <th className="px-4 py-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {filteredProducts.map((p) => (
+                  <tr key={p.id} className="hover:bg-stone-50/70">
+                    <td className="px-4 py-3 flex items-center gap-3">
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        className="h-10 w-10 rounded-lg bg-stone-100 p-1 object-contain shrink-0"
+                      />
+                      <div>
+                        <div className="font-bold text-slate-900">{p.name}</div>
+                        <div className="text-xs text-teal-700 font-semibold">
+                          {p.brand}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-stone-600">
+                      {CATEGORY_LABELS[p.category]}
+                    </td>
+                    <td className="px-4 py-3 font-mono-num font-bold text-orange-600">
+                      {formatVnd(p.price)}
+                    </td>
+                    <td className="px-4 py-3 font-mono-num">{p.stock}</td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(p)}
+                        aria-label={`Sửa ${p.name}`}
+                        className="inline-flex items-center rounded-lg border border-stone-200 p-1.5 text-slate-700 hover:bg-stone-100 cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduct(p.id, p.name)}
+                        aria-label={`Xóa ${p.name}`}
+                        className="inline-flex items-center rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+              <tr>
+                <th className="px-4 py-3">Mã đơn</th>
+                <th className="px-4 py-3">Khách hàng</th>
+                <th className="px-4 py-3">Sản phẩm</th>
+                <th className="px-4 py-3">Tổng tiền</th>
+                <th className="px-4 py-3">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {orders.map((ord) => (
+                <tr key={ord.id} className="hover:bg-stone-50/70">
+                  <td className="px-4 py-3 font-mono-num font-bold text-slate-900">
+                    {ord.code}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-bold text-slate-900">
+                      {ord.customerName}
+                    </div>
+                    <div className="text-xs text-stone-500 font-mono-num">
+                      {ord.phone}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-stone-600">
+                    {ord.items
+                      .map((i) => `${i.productName} (${i.variant}) ×${i.quantity}`)
+                      .join(", ")}
+                  </td>
+                  <td className="px-4 py-3 font-mono-num font-bold text-orange-600">
+                    {formatVnd(ord.total)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={ord.status}
+                      onChange={(e) =>
+                        handleOrderStatusChange(
+                          ord.code,
+                          e.target.value as OrderStatus
+                        )
+                      }
+                      className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-bold focus:outline-none"
+                    >
+                      {Object.entries(ORDER_STATUS_META).map(([k, meta]) => (
+                        <option key={k} value={k}>
+                          {meta.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

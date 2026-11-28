@@ -1,0 +1,48 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedAdmin } from "@/lib/auth";
+import { getStoreRepository, StoreServiceError } from "@/lib/db";
+import { createOrderSchema } from "@/lib/validation";
+
+export async function GET() {
+  const admin = await getAuthenticatedAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+  }
+
+  try {
+    const repo = getStoreRepository();
+    const orders = repo.listOrders();
+    const stats = repo.getAdminStats();
+    return NextResponse.json({ orders, stats });
+  } catch {
+    return NextResponse.json(
+      { error: "Không thể tải danh sách đơn hàng." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const parsed = createOrderSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Thông tin đơn hàng không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const repo = getStoreRepository();
+    const order = repo.createOrder(parsed.data);
+    return NextResponse.json({ order }, { status: 201 });
+  } catch (err) {
+    if (err instanceof StoreServiceError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
+    return NextResponse.json(
+      { error: "Không thể tạo đơn hàng. Vui lòng thử lại." },
+      { status: 500 }
+    );
+  }
+}
