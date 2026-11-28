@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedAdmin } from "@/lib/auth";
+import {
+  getAuthenticatedAdmin,
+  NO_STORE_HEADERS,
+  verifySameOrigin,
+} from "@/lib/auth";
 import { maskPhone } from "@/lib/format";
 import { getStoreRepository } from "@/lib/store-context";
 import { updateOrderStatusSchema } from "@/lib/validation";
@@ -38,9 +42,19 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ code: string }> }
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Yêu cầu không hợp lệ (CSRF)." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
-    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Chưa đăng nhập quản trị." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
@@ -50,7 +64,7 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Trạng thái đơn hàng không hợp lệ." },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -59,14 +73,14 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json(
         { error: "Không tìm thấy đơn hàng." },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json({ order: updated });
+    return NextResponse.json({ order: updated }, { headers: NO_STORE_HEADERS });
   } catch {
     return NextResponse.json(
       { error: "Không thể cập nhật trạng thái đơn hàng." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

@@ -2,7 +2,11 @@
 
 import {
   AlertTriangle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
+  Lock,
   LogOut,
   Package,
   Pencil,
@@ -53,11 +57,66 @@ const EMPTY_FORM: ProductFormState = {
   featured: false,
 };
 
+function getPasswordStrength(pw: string): {
+  label: string;
+  pct: number;
+  barClass: string;
+} {
+  if (!pw) return { label: "", pct: 0, barClass: "bg-stone-200" };
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (pw.length >= 12) score += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (score <= 1) return { label: "Yếu", pct: 33, barClass: "bg-rose-500" };
+  if (score <= 3)
+    return { label: "Trung bình", pct: 66, barClass: "bg-amber-500" };
+  return { label: "Mạnh", pct: 100, barClass: "bg-teal-600" };
+}
+
+function PasswordInput({
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+  minLength,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  autoComplete: string;
+  placeholder?: string;
+  minLength?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={visible ? "text" : "password"}
+        required
+        minLength={minLength}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 pr-10 text-sm focus:border-teal-600 focus:outline-none"
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-slate-700 p-1 cursor-pointer"
+      >
+        {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
+
 export function AdminDashboard() {
   const [checking, setChecking] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [adminUser, setAdminUser] = useState<string | null>(null);
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -73,6 +132,15 @@ export function AdminDashboard() {
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const [pwOpen, setPwOpen] = useState(false);
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmNewPw, setConfirmNewPw] = useState("");
+  const [pwMsg, setPwMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+  const [pwBusy, setPwBusy] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     const [prodRes, ordRes] = await Promise.all([
@@ -121,7 +189,7 @@ export function AdminDashboard() {
       const res = await fetch("/api/admin/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ identifier, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -146,7 +214,7 @@ export function AdminDashboard() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ identifier, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -161,11 +229,47 @@ export function AdminDashboard() {
     }
   }
 
-  async function handleLogout() {
-    await fetch("/api/admin/logout", { method: "POST" });
+  async function handleLogout(allDevices = false) {
+    await fetch("/api/admin/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ allDevices }),
+    });
     setAdminUser(null);
     setOrders([]);
     setStats(null);
+    setPwOpen(false);
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwMsg(null);
+    if (newPw !== confirmNewPw) {
+      setPwMsg({ type: "err", text: "Mật khẩu mới xác nhận không khớp." });
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await fetch("/api/admin/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwMsg({ type: "err", text: data.error || "Không thể đổi mật khẩu." });
+        return;
+      }
+      setCurrentPw("");
+      setNewPw("");
+      setConfirmNewPw("");
+      setPwMsg({
+        type: "ok",
+        text: "Đã đổi mật khẩu và làm mới phiên bảo mật trên tất cả thiết bị.",
+      });
+    } finally {
+      setPwBusy(false);
+    }
   }
 
   function openEdit(p: Product) {
@@ -255,6 +359,7 @@ export function AdminDashboard() {
   }
 
   if (!adminUser && needsSetup) {
+    const strength = getPasswordStrength(password);
     return (
       <div className="mx-auto max-w-md py-12">
         <form
@@ -267,9 +372,8 @@ export function AdminDashboard() {
               Khởi tạo Quản trị viên
             </h1>
             <p className="text-xs text-stone-500 leading-relaxed">
-              Chưa có tài khoản quản trị nào. Tạo tài khoản Admin duy nhất cho
-              hệ thống ở lần thiết lập đầu tiên này; sau khi tạo xong, cổng khởi
-              tạo sẽ tự động khóa vĩnh viễn.
+              Thiết lập tài khoản Admin duy nhất bằng email hoặc tên đăng nhập.
+              Sau khi tạo xong, cổng khởi tạo sẽ khóa vĩnh viễn.
             </p>
           </div>
 
@@ -281,44 +385,54 @@ export function AdminDashboard() {
 
           <div>
             <label className="block text-xs font-bold text-stone-600 mb-1">
-              Tên đăng nhập Admin *
+              Email hoặc tên đăng nhập *
             </label>
             <input
               type="text"
               required
               minLength={3}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Ví dụ: iloilee_admin"
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Ví dụ: tenban@gmail.com hoặc admin"
               className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
-              Mật khẩu (tối thiểu 8 ký tự, gồm chữ và số) *
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-stone-600">
+              Mật khẩu (tối thiểu 8 ký tự, hỗ trợ cụm mật khẩu) *
             </label>
-            <input
-              type="password"
-              required
-              minLength={8}
+            <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+              onChange={setPassword}
+              autoComplete="new-password"
+              minLength={8}
             />
+            {password.length > 0 && (
+              <div className="space-y-1 pt-0.5">
+                <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-200 ${strength.barClass}`}
+                    style={{ width: `${strength.pct}%` }}
+                  />
+                </div>
+                <p className="text-[11px] font-medium text-stone-500">
+                  Độ mạnh: <strong className="text-slate-700">{strength.label}</strong>
+                </p>
+              </div>
+            )}
           </div>
 
           <div>
             <label className="block text-xs font-bold text-stone-600 mb-1">
               Xác nhận mật khẩu *
             </label>
-            <input
-              type="password"
-              required
-              minLength={8}
+            <PasswordInput
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+              onChange={setConfirmPassword}
+              autoComplete="new-password"
+              minLength={8}
             />
           </div>
 
@@ -347,7 +461,7 @@ export function AdminDashboard() {
               Đăng nhập Quản trị
             </h1>
             <p className="text-xs text-stone-500">
-              Đăng nhập bằng tài khoản Quản trị viên đã thiết lập trong hệ thống.
+              Phiên bảo mật máy chủ (tự hết hạn sau 30 phút không hoạt động).
             </p>
           </div>
 
@@ -359,13 +473,15 @@ export function AdminDashboard() {
 
           <div>
             <label className="block text-xs font-bold text-stone-600 mb-1">
-              Tài khoản
+              Email hoặc tên đăng nhập
             </label>
             <input
               type="text"
               required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="tenban@gmail.com"
               className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
             />
           </div>
@@ -374,12 +490,10 @@ export function AdminDashboard() {
             <label className="block text-xs font-bold text-stone-600 mb-1">
               Mật khẩu
             </label>
-            <input
-              type="password"
-              required
+            <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+              onChange={setPassword}
+              autoComplete="current-password"
             />
           </div>
 
@@ -400,6 +514,7 @@ export function AdminDashboard() {
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.brand.toLowerCase().includes(search.toLowerCase())
   );
+  const newPwStrength = getPasswordStrength(newPw);
 
   return (
     <div className="space-y-8">
@@ -412,15 +527,114 @@ export function AdminDashboard() {
             Quản lý Cửa hàng & Đơn hàng
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          Đăng xuất
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPwMsg(null);
+              setPwOpen((o) => !o);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Đổi mật khẩu
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLogout(false)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Đăng xuất
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLogout(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+          >
+            Đăng xuất mọi thiết bị
+          </button>
+        </div>
       </div>
+
+      {pwOpen && (
+        <form
+          onSubmit={handleChangePassword}
+          className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4 max-w-xl"
+        >
+          <h2 className="text-base font-bold text-slate-900">
+            Đổi mật khẩu quản trị viên
+          </h2>
+          {pwMsg && (
+            <div
+              className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium ${
+                pwMsg.type === "ok"
+                  ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border border-rose-200 bg-rose-50 text-rose-800"
+              }`}
+            >
+              {pwMsg.type === "ok" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              {pwMsg.text}
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Mật khẩu hiện tại *
+            </label>
+            <PasswordInput
+              value={currentPw}
+              onChange={setCurrentPw}
+              autoComplete="current-password"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-stone-600">
+              Mật khẩu mới (tối thiểu 8 ký tự) *
+            </label>
+            <PasswordInput
+              value={newPw}
+              onChange={setNewPw}
+              autoComplete="new-password"
+              minLength={8}
+            />
+            {newPw.length > 0 && (
+              <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden mt-1">
+                <div
+                  className={`h-full transition-all duration-200 ${newPwStrength.barClass}`}
+                  style={{ width: `${newPwStrength.pct}%` }}
+                />
+              </div>
+            )}
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Xác nhận mật khẩu mới *
+            </label>
+            <PasswordInput
+              value={confirmNewPw}
+              onChange={setConfirmNewPw}
+              autoComplete="new-password"
+              minLength={8}
+            />
+          </div>
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setPwOpen(false)}
+              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              disabled={pwBusy}
+              className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 cursor-pointer"
+            >
+              {pwBusy ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

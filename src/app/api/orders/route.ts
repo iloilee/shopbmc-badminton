@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedAdmin } from "@/lib/auth";
+import { getAuthenticatedAdmin, NO_STORE_HEADERS } from "@/lib/auth";
 import { StoreServiceError } from "@/lib/db";
 import { getStoreRepository } from "@/lib/store-context";
 import { createOrderSchema } from "@/lib/validation";
@@ -7,7 +7,10 @@ import { createOrderSchema } from "@/lib/validation";
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
-    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Chưa đăng nhập quản trị." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
@@ -16,11 +19,11 @@ export async function GET() {
       repo.listOrders(),
       repo.getAdminStats(),
     ]);
-    return NextResponse.json({ orders, stats });
+    return NextResponse.json({ orders, stats }, { headers: NO_STORE_HEADERS });
   } catch {
     return NextResponse.json(
       { error: "Không thể tải danh sách đơn hàng." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

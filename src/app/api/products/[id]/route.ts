@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedAdmin } from "@/lib/auth";
+import {
+  getAuthenticatedAdmin,
+  NO_STORE_HEADERS,
+  verifySameOrigin,
+} from "@/lib/auth";
 import { getStoreRepository } from "@/lib/store-context";
 import { productPayloadSchema } from "@/lib/validation";
 
@@ -35,16 +39,29 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Yêu cầu không hợp lệ (CSRF)." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
-    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Chưa đăng nhập quản trị." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
     const { id } = await context.params;
     const numericId = Number(id);
     if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json({ error: "ID không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "ID không hợp lệ." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
     const body = await req.json();
@@ -52,7 +69,7 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Dữ liệu không hợp lệ." },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -61,32 +78,45 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json(
         { error: "Không tìm thấy sản phẩm." },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json({ product: updated });
+    return NextResponse.json({ product: updated }, { headers: NO_STORE_HEADERS });
   } catch {
     return NextResponse.json(
       { error: "Không thể cập nhật sản phẩm." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Yêu cầu không hợp lệ (CSRF)." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
-    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Chưa đăng nhập quản trị." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
     const { id } = await context.params;
     const numericId = Number(id);
     if (!Number.isInteger(numericId) || numericId <= 0) {
-      return NextResponse.json({ error: "ID không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "ID không hợp lệ." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
     const repo = getStoreRepository();
@@ -94,14 +124,14 @@ export async function DELETE(
     if (!ok) {
       return NextResponse.json(
         { error: "Không tìm thấy sản phẩm." },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true }, { headers: NO_STORE_HEADERS });
   } catch {
     return NextResponse.json(
       { error: "Không thể xóa sản phẩm." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

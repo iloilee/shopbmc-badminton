@@ -76,25 +76,35 @@ describe("validation schemas", () => {
     expect(badPrice.success).toBe(false);
   });
 
-  it("validates initial admin setup credentials strictly", () => {
+  it("accepts email or username and enforces NIST/CodeGuard password policy", () => {
+    const emailSetup = adminSetupSchema.safeParse({
+      identifier: "ThanLongKo@Gmail.com",
+      password: "My Badminton Passphrase!",
+    });
+    expect(emailSetup.success).toBe(true);
+    if (emailSetup.success) {
+      expect(emailSetup.data.identifier).toBe("thanlongko@gmail.com");
+    }
+
     expect(
       adminSetupSchema.safeParse({
-        username: "iloilee_admin",
-        password: "StrongPass99",
+        identifier: "iloilee_admin",
+        password: "cụm-mật-khẩu-tiếng-việt",
       }).success
     ).toBe(true);
 
     expect(
       adminSetupSchema.safeParse({
-        username: "ab",
-        password: "StrongPass99",
+        identifier: "ab",
+        password: "validpassphrase",
       }).success
     ).toBe(false);
 
+    // Reject common breached password
     expect(
       adminSetupSchema.safeParse({
-        username: "admin",
-        password: "onlyletters",
+        identifier: "thanlongko@gmail.com",
+        password: "password123",
       }).success
     ).toBe(false);
   });

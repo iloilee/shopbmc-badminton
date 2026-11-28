@@ -25,8 +25,9 @@ A full-stack badminton equipment storefront rebuilt from a 2024 university HTML/
   - Strict `zod` schemas for checkout, product CRUD, and initial admin setup
   - Parameterized SQL queries across all database operations
   - Server-side authoritative order pricing & atomic stock decrement via `D1Database.batch()`
-  - First-time `/admin` owner initialization (`id = 1` single-admin constraint, PBKDF2-SHA256 100k iterations with random salt, permanently locked once created)
-  - HMAC-SHA256 signed `HttpOnly` admin session cookies via Web Crypto (`crypto.subtle`)
+  - First-time `/admin` owner initialization (`id = 1` single-admin constraint, accepts email or username, NIST-aligned 8–128 char password policy with common-password rejection, PBKDF2-SHA256 + server pepper, permanently locked once created)
+  - Server-managed revocable opaque sessions stored as SHA-256 hashes in D1 `admin_sessions` (`__Host-sid` `HttpOnly; Secure; SameSite=Strict`, 30m idle & 8h absolute timeouts, session rotation on password change, all-device logout)
+  - Brute-force rate limiting in D1 `auth_attempts`, constant-time anti-enumeration login, CSRF same-origin enforcement, and `Cache-Control: no-store` on all `/api/admin/*` responses
   - Public order lookup masks customer phone numbers (`090***6789`)
 - **Testing:** Vitest (`tests/pricing.test.ts`, `tests/validation.test.ts`, `tests/auth.test.ts`, `tests/db-orders.test.ts` using in-memory `node:sqlite`)
 

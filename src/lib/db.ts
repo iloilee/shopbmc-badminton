@@ -68,6 +68,22 @@ interface AdminUserRow {
   password_salt: string;
 }
 
+interface AdminSessionRow {
+  id: string;
+  user_id: number;
+  username: string;
+  created_at: number;
+  last_seen_at: number;
+  expires_at: number;
+}
+
+interface AuthAttemptRow {
+  key: string;
+  failed_count: number;
+  window_start: number;
+  locked_until: number;
+}
+
 export interface CreateOrderInput {
   customerName: string;
   phone: string;
@@ -90,6 +106,9 @@ export class StoreServiceError extends Error {
     this.statusCode = statusCode;
   }
 }
+
+export const RATE_LIMIT_MAX_FAILS = 5;
+export const RATE_LIMIT_WINDOW_SEC = 15 * 60;
 
 function mapProduct(row: ProductRow): Product {
   return {
@@ -555,15 +574,16 @@ export class StoreRepository {
     return (row?.cnt ?? 0) > 0;
   }
 
-  async getAdminUserByUsername(username: string): Promise<{
+  async getAdminUserByUsername(identifier: string): Promise<{
     id: number;
     username: string;
     passwordHash: string;
     passwordSalt: string;
   } | null> {
+    const normalized = identifier.trim().toLowerCase();
     const row = await this.db.get<AdminUserRow>(
-      "SELECT id, username, password_hash, password_salt FROM admin_users WHERE username = ?",
-      [username.trim()]
+      "SELECT id, username, password_hash, password_salt FROM admin_users WHERE LOWER(username) = ?",
+      [normalized]
     );
     if (!row) return null;
     return {
@@ -575,23 +595,148 @@ export class StoreRepository {
   }
 
   async createInitialAdmin(
-    username: string,
+    identifier: string,
     passwordHash: string,
     passwordSalt: string
-  ): Promise<{ username: string }> {
+  ): Promise<{ id: number; username: string }> {
     const exists = await this.hasAdminUser();
     if (exists) {
       throw new StoreServiceError("Tài khoản quản trị đã được khởi tạo.", 403);
     }
 
+    const normalized = identifier.trim().toLowerCase();
     try {
       await this.db.run(
         "INSERT INTO admin_users (id, username, password_hash, password_salt) VALUES (1, ?, ?, ?)",
-        [username.trim(), passwordHash, passwordSalt]
+        [normalized, passwordHash, passwordSalt]
       );
-      return { username: username.trim() };
+      return { id: 1, username: normalized };
     } catch {
       throw new StoreServiceError("Tài khoản quản trị đã được khởi tạo.", 403);
+    }
+  }
+
+  async updateAdminPassword(
+    userId: number,
+    passwordHash: string,
+    passwordSalt: string
+  ): Promise<void> {
+    await this.db.run(
+      "UPDATE admin_users SET password_hash = ?, password_salt = ? WHERE id = ?",
+      [passwordHash, passwordSalt, userId]
+    );
+  }
+
+  async createSession(
+    sessionIdHash: string,
+    userId: number,
+    userAgent: string | null,
+    ipAddress: string | null,
+    nowSec: number,
+    expiresAtSec: number
+  ): Promise<void> {
+    await this.db.run(
+      `INSERT INTO admin_sessions (
+        id, user_id, user_agent, ip_address, created_at, last_seen_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [sessionIdHash, userId, userAgent, ipAddress, nowSec, nowSec, expiresAtSec]
+    );
+  }
+
+  async getSessionWithUser(sessionIdHash: string): Promise<{
+    id: string;
+    userId: number;
+    username: string;
+    createdAt: number;
+    lastSeenAt: number;
+    expiresAt: number;
+  } | null> {
+    const row = await this.db.get<AdminSessionRow>(
+      `SELECT s.id, s.user_id, u.username, s.created_at, s.last_seen_at, s.expires_at
+       FROM admin_sessions s
+       INNER JOIN admin_users u ON u.id = s.user_id
+       WHERE s.id = ?`,
+      [sessionIdHash]
+    );
+    if (!row) return null;
+    return {
+      id: row.id,
+      userId: row.user_id,
+      username: row.username,
+      createdAt: row.created_at,
+      lastSeenAt: row.last_seen_at,
+      expiresAt: row.expires_at,
+    };
+  }
+
+  async touchSession(sessionIdHash: string, nowSec: number): Promise<void> {
+    await this.db.run(
+      "UPDATE admin_sessions SET last_seen_at = ? WHERE id = ?",
+      [nowSec, sessionIdHash]
+    );
+  }
+
+  async deleteSession(sessionIdHash: string): Promise<void> {
+    await this.db.run("DELETE FROM admin_sessions WHERE id = ?", [
+      sessionIdHash,
+    ]);
+  }
+
+  async deleteAllUserSessions(userId: number): Promise<void> {
+    await this.db.run("DELETE FROM admin_sessions WHERE user_id = ?", [userId]);
+  }
+
+  async pruneExpiredSessions(nowSec: number): Promise<void> {
+    await this.db.run("DELETE FROM admin_sessions WHERE expires_at < ?", [
+      nowSec,
+    ]);
+  }
+
+  async checkRateLimit(
+    keys: string[],
+    nowSec: number
+  ): Promise<{ blocked: boolean; retryAfterSec: number }> {
+    let maxRetry = 0;
+    for (const key of keys) {
+      const row = await this.db.get<AuthAttemptRow>(
+        "SELECT * FROM auth_attempts WHERE key = ?",
+        [key]
+      );
+      if (row && row.locked_until > nowSec) {
+        maxRetry = Math.max(maxRetry, row.locked_until - nowSec);
+      }
+    }
+    return { blocked: maxRetry > 0, retryAfterSec: maxRetry };
+  }
+
+  async recordFailedAttempt(keys: string[], nowSec: number): Promise<void> {
+    for (const key of keys) {
+      const row = await this.db.get<AuthAttemptRow>(
+        "SELECT * FROM auth_attempts WHERE key = ?",
+        [key]
+      );
+      if (!row || nowSec - row.window_start > RATE_LIMIT_WINDOW_SEC) {
+        await this.db.run(
+          `INSERT INTO auth_attempts (key, failed_count, window_start, locked_until)
+           VALUES (?, 1, ?, 0)
+           ON CONFLICT(key) DO UPDATE SET failed_count = 1, window_start = ?, locked_until = 0`,
+          [key, nowSec, nowSec]
+        );
+      } else {
+        const nextCount = row.failed_count + 1;
+        const lockedUntil =
+          nextCount >= RATE_LIMIT_MAX_FAILS ? nowSec + RATE_LIMIT_WINDOW_SEC : 0;
+        await this.db.run(
+          "UPDATE auth_attempts SET failed_count = ?, locked_until = ? WHERE key = ?",
+          [nextCount, lockedUntil, key]
+        );
+      }
+    }
+  }
+
+  async clearFailedAttempts(keys: string[]): Promise<void> {
+    for (const key of keys) {
+      await this.db.run("DELETE FROM auth_attempts WHERE key = ?", [key]);
     }
   }
 }

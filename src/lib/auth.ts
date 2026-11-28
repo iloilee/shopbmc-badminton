@@ -1,13 +1,26 @@
 import { cookies } from "next/headers";
-import { getSessionSecret } from "./store-context";
+import type { NextRequest } from "next/server";
+import { getSessionSecret, getStoreRepository } from "./store-context";
 
-export const ADMIN_COOKIE_NAME = "bmc_admin_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24;
+export const HTTPS_COOKIE_NAME = "__Host-sid";
+export const HTTP_COOKIE_NAME = "sid";
+export const SESSION_ABSOLUTE_TTL_SECONDS = 8 * 60 * 60;
+export const SESSION_IDLE_TTL_SECONDS = 30 * 60;
 const PBKDF2_ITERATIONS = 100_000;
 
-interface SessionPayload {
-  sub: string;
-  exp: number;
+// Fixed dummy salt/hash used when account does not exist to keep login timing uniform
+export const DUMMY_PASSWORD_SALT = "AAAAAAAAAAAAAAAAAAAAAA";
+export const DUMMY_PASSWORD_HASH = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+export const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+} as const;
+
+export interface AuthenticatedAdminSession {
+  sessionIdHash: string;
+  userId: number;
+  username: string;
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -38,14 +51,41 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+async function applyPepper(
+  password: string,
+  pepperOverride?: string | null
+): Promise<Uint8Array> {
+  const pepper =
+    pepperOverride !== undefined ? pepperOverride : getSessionSecret();
+  const enc = new TextEncoder();
+  const pwBytes = enc.encode(password);
+  if (!pepper) {
+    return pwBytes;
+  }
+  const key = await globalThis.crypto.subtle.importKey(
+    "raw",
+    enc.encode(pepper),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await globalThis.crypto.subtle.sign(
+    "HMAC",
+    key,
+    pwBytes.buffer.slice(pwBytes.byteOffset, pwBytes.byteOffset + pwBytes.byteLength) as ArrayBuffer
+  );
+  return new Uint8Array(sig);
+}
+
 async function derivePbkdf2(
   password: string,
-  salt: Uint8Array
+  salt: Uint8Array,
+  pepperOverride?: string | null
 ): Promise<Uint8Array> {
-  const enc = new TextEncoder();
+  const material = await applyPepper(password, pepperOverride);
   const baseKey = await globalThis.crypto.subtle.importKey(
     "raw",
-    enc.encode(password),
+    material.buffer.slice(material.byteOffset, material.byteOffset + material.byteLength) as ArrayBuffer,
     "PBKDF2",
     false,
     ["deriveBits"]
@@ -64,11 +104,12 @@ async function derivePbkdf2(
 }
 
 export async function hashPassword(
-  password: string
+  password: string,
+  pepperOverride?: string | null
 ): Promise<{ hash: string; salt: string }> {
   const salt = new Uint8Array(16);
   globalThis.crypto.getRandomValues(salt);
-  const derived = await derivePbkdf2(password, salt);
+  const derived = await derivePbkdf2(password, salt, pepperOverride);
   return {
     hash: toBase64Url(derived),
     salt: toBase64Url(salt),
@@ -78,105 +119,126 @@ export async function hashPassword(
 export async function verifyPassword(
   password: string,
   storedHash: string,
-  storedSalt: string
+  storedSalt: string,
+  pepperOverride?: string | null
 ): Promise<boolean> {
   try {
     const salt = fromBase64Url(storedSalt);
     const expected = fromBase64Url(storedHash);
-    const derived = await derivePbkdf2(password, salt);
+    const derived = await derivePbkdf2(password, salt, pepperOverride);
     return constantTimeEqual(derived, expected);
   } catch {
     return false;
   }
 }
 
-async function importHmacKey(secret: string): Promise<CryptoKey> {
-  const enc = new TextEncoder();
-  return globalThis.crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"]
+export function generateOpaqueSessionToken(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  return toBase64Url(bytes);
+}
+
+export async function hashSessionToken(rawToken: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(rawToken)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function isHttpsRequest(req: NextRequest): boolean {
+  return (
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto") === "https"
   );
 }
 
-export async function createAdminSessionToken(
-  username: string,
-  secretOverride?: string
-): Promise<string> {
-  const secret = secretOverride ?? getSessionSecret();
-  if (!secret) {
-    throw new Error("ADMIN_SESSION_SECRET is not configured");
-  }
-  const payload: SessionPayload = {
-    sub: username,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+export function getSessionCookieName(isHttps: boolean): string {
+  return isHttps ? HTTPS_COOKIE_NAME : HTTP_COOKIE_NAME;
+}
+
+export function buildSessionCookieOptions(isHttps: boolean, maxAge?: number) {
+  return {
+    name: getSessionCookieName(isHttps),
+    httpOnly: true,
+    sameSite: "strict" as const,
+    path: "/",
+    secure: isHttps,
+    ...(maxAge !== undefined ? { maxAge } : {}),
   };
-  const encoded = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
-  const key = await importHmacKey(secret);
-  const sigBuf = await globalThis.crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(encoded)
-  );
-  const sig = toBase64Url(new Uint8Array(sigBuf));
-  return `${encoded}.${sig}`;
 }
 
-export async function verifyAdminSessionToken(
-  token: string | undefined | null,
-  secretOverride?: string
-): Promise<SessionPayload | null> {
-  if (!token) return null;
-  const secret = secretOverride ?? getSessionSecret();
-  if (!secret) return null;
+export function getClientIp(req: NextRequest): string {
+  const cfIp = req.headers.get("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  return "unknown";
+}
 
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [encoded, providedSig] = parts;
-  if (!encoded || !providedSig) return null;
+export function verifySameOrigin(req: NextRequest): boolean {
+  const fetchSite = req.headers.get("sec-fetch-site");
+  if (fetchSite === "cross-site") return false;
 
-  try {
-    const key = await importHmacKey(secret);
-    const sigBytes = fromBase64Url(providedSig);
-    const valid = await globalThis.crypto.subtle.verify(
-      "HMAC",
-      key,
-      sigBytes.buffer.slice(sigBytes.byteOffset, sigBytes.byteOffset + sigBytes.byteLength) as ArrayBuffer,
-      new TextEncoder().encode(encoded)
-    );
-    if (!valid) return null;
+  const expectedOrigin = req.nextUrl.origin;
+  const origin = req.headers.get("origin");
+  if (origin) {
+    return origin === expectedOrigin;
+  }
 
-    const payloadJson = new TextDecoder().decode(fromBase64Url(encoded));
-    const payload = JSON.parse(payloadJson) as SessionPayload;
-    if (
-      typeof payload.sub !== "string" ||
-      typeof payload.exp !== "number" ||
-      payload.exp < Math.floor(Date.now() / 1000)
-    ) {
-      return null;
+  const referer = req.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === expectedOrigin;
+    } catch {
+      return false;
     }
-    return payload;
-  } catch {
+  }
+
+  return true;
+}
+
+export async function readSessionTokenFromCookies(): Promise<string | null> {
+  const store = await cookies();
+  return (
+    store.get(HTTPS_COOKIE_NAME)?.value ??
+    store.get(HTTP_COOKIE_NAME)?.value ??
+    null
+  );
+}
+
+export async function getAuthenticatedAdminSession(): Promise<AuthenticatedAdminSession | null> {
+  const rawToken = await readSessionTokenFromCookies();
+  if (!rawToken) return null;
+
+  const sessionIdHash = await hashSessionToken(rawToken);
+  const repo = getStoreRepository();
+  const session = await repo.getSessionWithUser(sessionIdHash);
+  if (!session) return null;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    nowSec > session.expiresAt ||
+    nowSec - session.lastSeenAt > SESSION_IDLE_TTL_SECONDS
+  ) {
+    await repo.deleteSession(sessionIdHash);
     return null;
   }
+
+  if (nowSec - session.lastSeenAt >= 60) {
+    await repo.touchSession(sessionIdHash, nowSec);
+  }
+
+  return {
+    sessionIdHash,
+    userId: session.userId,
+    username: session.username,
+  };
 }
 
 export async function getAuthenticatedAdmin(): Promise<string | null> {
-  const store = await cookies();
-  const token = store.get(ADMIN_COOKIE_NAME)?.value;
-  const session = await verifyAdminSessionToken(token);
-  return session ? session.sub : null;
-}
-
-export function buildAdminCookieOptions(maxAge = SESSION_TTL_SECONDS) {
-  return {
-    name: ADMIN_COOKIE_NAME,
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge,
-    secure: process.env.NODE_ENV === "production",
-  };
+  const session = await getAuthenticatedAdminSession();
+  return session ? session.username : null;
 }

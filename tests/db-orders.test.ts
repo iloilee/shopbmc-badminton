@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hashPassword, verifyPassword } from "../src/lib/auth";
-import { StoreRepository, StoreServiceError } from "../src/lib/db";
+import {
+  generateOpaqueSessionToken,
+  hashPassword,
+  hashSessionToken,
+  verifyPassword,
+} from "../src/lib/auth";
+import {
+  RATE_LIMIT_MAX_FAILS,
+  StoreRepository,
+  StoreServiceError,
+} from "../src/lib/db";
 import { NodeSqliteExecutor } from "./helpers/node-sqlite-executor";
 
 describe("StoreRepository (async D1-compatible SQLite)", () => {
@@ -107,25 +116,76 @@ describe("StoreRepository (async D1-compatible SQLite)", () => {
     expect(await repo.getProductById(created.id)).toBeNull();
   });
 
-  it("enforces single-admin creation lock after first setup", async () => {
+  it("supports email identifier (case-insensitive) and enforces single-admin lock", async () => {
     expect(await repo.hasAdminUser()).toBe(false);
-    const { hash, salt } = await hashPassword("OwnerPass123");
-    const created = await repo.createInitialAdmin("owner", hash, salt);
-    expect(created.username).toBe("owner");
+    const { hash, salt } = await hashPassword("OwnerPass123", "pepper");
+    const created = await repo.createInitialAdmin(
+      "ThanLongKo@Gmail.com",
+      hash,
+      salt
+    );
+    expect(created.username).toBe("thanlongko@gmail.com");
     expect(await repo.hasAdminUser()).toBe(true);
 
-    const fetched = await repo.getAdminUserByUsername("owner");
+    const fetched = await repo.getAdminUserByUsername("THANLONGKO@gmail.com");
     expect(fetched).not.toBeNull();
     expect(
       await verifyPassword(
         "OwnerPass123",
         fetched!.passwordHash,
-        fetched!.passwordSalt
+        fetched!.passwordSalt,
+        "pepper"
       )
     ).toBe(true);
 
     await expect(
-      repo.createInitialAdmin("attacker", hash, salt)
+      repo.createInitialAdmin("attacker@example.com", hash, salt)
     ).rejects.toThrow(StoreServiceError);
+  });
+
+  it("manages opaque server sessions, rotation, and all-device revocation", async () => {
+    const { hash, salt } = await hashPassword("OwnerPass123", "pepper");
+    const user = await repo.createInitialAdmin(
+      "thanlongko@gmail.com",
+      hash,
+      salt
+    );
+
+    const tokenA = generateOpaqueSessionToken();
+    const hashA = await hashSessionToken(tokenA);
+    const tokenB = generateOpaqueSessionToken();
+    const hashB = await hashSessionToken(tokenB);
+    const now = Math.floor(Date.now() / 1000);
+
+    await repo.createSession(hashA, user.id, "UA1", "1.1.1.1", now, now + 3600);
+    await repo.createSession(hashB, user.id, "UA2", "2.2.2.2", now, now + 3600);
+
+    expect((await repo.getSessionWithUser(hashA))?.username).toBe(
+      "thanlongko@gmail.com"
+    );
+
+    await repo.deleteSession(hashA);
+    expect(await repo.getSessionWithUser(hashA)).toBeNull();
+    expect(await repo.getSessionWithUser(hashB)).not.toBeNull();
+
+    await repo.deleteAllUserSessions(user.id);
+    expect(await repo.getSessionWithUser(hashB)).toBeNull();
+  });
+
+  it("blocks login after 5 failed attempts and clears window on success", async () => {
+    const now = 1_700_000_000;
+    const keys = ["ip:203.0.113.10", "acct:thanlongko@gmail.com"];
+
+    for (let i = 0; i < RATE_LIMIT_MAX_FAILS; i++) {
+      expect((await repo.checkRateLimit(keys, now + i)).blocked).toBe(false);
+      await repo.recordFailedAttempt(keys, now + i);
+    }
+
+    const blocked = await repo.checkRateLimit(keys, now + 10);
+    expect(blocked.blocked).toBe(true);
+    expect(blocked.retryAfterSec).toBeGreaterThan(0);
+
+    await repo.clearFailedAttempts(keys);
+    expect((await repo.checkRateLimit(keys, now + 10)).blocked).toBe(false);
   });
 });

@@ -1,34 +1,37 @@
 import { describe, expect, it } from "vitest";
 import {
-  createAdminSessionToken,
+  generateOpaqueSessionToken,
   hashPassword,
-  verifyAdminSessionToken,
+  hashSessionToken,
   verifyPassword,
 } from "../src/lib/auth";
 
-const TEST_SECRET = "test-session-secret-minimum-32-characters-long";
+const TEST_PEPPER = "test-session-secret-minimum-32-characters-long";
 
-describe("Web Crypto admin auth helpers", () => {
-  it("hashes and verifies passwords with PBKDF2-SHA256", async () => {
-    const { hash, salt } = await hashPassword("ShopBMC2026");
-    expect(await verifyPassword("ShopBMC2026", hash, salt)).toBe(true);
-    expect(await verifyPassword("WrongPassword1", hash, salt)).toBe(false);
+describe("Web Crypto production auth helpers", () => {
+  it("hashes and verifies passwords with PBKDF2-SHA256 + pepper", async () => {
+    const { hash, salt } = await hashPassword("ShopBMC Passphrase 2026!", TEST_PEPPER);
+    expect(
+      await verifyPassword("ShopBMC Passphrase 2026!", hash, salt, TEST_PEPPER)
+    ).toBe(true);
+    expect(
+      await verifyPassword("WrongPassword1", hash, salt, TEST_PEPPER)
+    ).toBe(false);
+    // Different pepper must fail verification
+    expect(
+      await verifyPassword("ShopBMC Passphrase 2026!", hash, salt, "other-pepper")
+    ).toBe(false);
   });
 
-  it("creates and verifies HMAC-SHA256 session tokens and rejects tampered tokens", async () => {
-    const token = await createAdminSessionToken("owner_admin", TEST_SECRET);
-    const verified = await verifyAdminSessionToken(token, TEST_SECRET);
-    expect(verified?.sub).toBe("owner_admin");
+  it("generates high-entropy opaque tokens and deterministic SHA-256 hashes", async () => {
+    const token1 = generateOpaqueSessionToken();
+    const token2 = generateOpaqueSessionToken();
+    expect(token1).not.toBe(token2);
+    expect(token1.length).toBeGreaterThanOrEqual(40);
 
-    const tampered = token.slice(0, -4) + "AAAA";
-    expect(await verifyAdminSessionToken(tampered, TEST_SECRET)).toBeNull();
-    expect(await verifyAdminSessionToken(undefined, TEST_SECRET)).toBeNull();
-  });
-
-  it("fails closed when session secret is missing", async () => {
-    await expect(
-      createAdminSessionToken("owner_admin", "")
-    ).rejects.toThrow();
-    expect(await verifyAdminSessionToken("abc.def", "")).toBeNull();
+    const h1 = await hashSessionToken(token1);
+    const h2 = await hashSessionToken(token1);
+    expect(h1).toBe(h2);
+    expect(h1).toMatch(/^[0-9a-f]{64}$/);
   });
 });

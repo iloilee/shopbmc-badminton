@@ -6,20 +6,17 @@ import type { SqlExecutor, SqlRunResult, SqlStatement } from "../../src/lib/sql"
 export class NodeSqliteExecutor implements SqlExecutor {
   private db: DatabaseSync;
 
-  constructor(migrationsDir = path.resolve(import.meta.dirname, "../../migrations")) {
+  constructor(
+    migrationsDir = path.resolve(import.meta.dirname, "../../migrations")
+  ) {
     this.db = new DatabaseSync(":memory:");
     this.db.exec("PRAGMA foreign_keys = ON;");
 
-    const initSql = fs.readFileSync(
-      path.join(migrationsDir, "0001_init.sql"),
-      "utf8"
-    );
-    const seedSql = fs.readFileSync(
-      path.join(migrationsDir, "0002_seed.sql"),
-      "utf8"
-    );
-    this.db.exec(initSql);
-    this.db.exec(seedSql);
+    const files = ["0001_init.sql", "0002_seed.sql", "0003_production_auth.sql"];
+    for (const file of files) {
+      const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+      this.db.exec(sql);
+    }
   }
 
   close() {

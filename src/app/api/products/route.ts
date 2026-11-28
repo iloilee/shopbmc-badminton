@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedAdmin } from "@/lib/auth";
+import {
+  getAuthenticatedAdmin,
+  NO_STORE_HEADERS,
+  verifySameOrigin,
+} from "@/lib/auth";
 import { getStoreRepository } from "@/lib/store-context";
 import type { CategoryKey, ProductFilters } from "@/lib/types";
 import { productPayloadSchema } from "@/lib/validation";
@@ -40,9 +44,19 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Yêu cầu không hợp lệ (CSRF)." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
-    return NextResponse.json({ error: "Chưa đăng nhập quản trị." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Chưa đăng nhập quản trị." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
@@ -51,17 +65,20 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Dữ liệu không hợp lệ." },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const repo = getStoreRepository();
     const created = await repo.createProduct(parsed.data);
-    return NextResponse.json({ product: created }, { status: 201 });
+    return NextResponse.json(
+      { product: created },
+      { status: 201, headers: NO_STORE_HEADERS }
+    );
   } catch {
     return NextResponse.json(
       { error: "Không thể tạo sản phẩm mới." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

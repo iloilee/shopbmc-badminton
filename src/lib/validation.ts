@@ -1,5 +1,44 @@
 import { z } from "zod";
 
+const COMMON_WEAK_PASSWORDS = new Set([
+  "12345678",
+  "123456789",
+  "1234567890",
+  "password",
+  "password123",
+  "qwerty123",
+  "admin123",
+  "admin1234",
+  "shopbmc123",
+  "00000000",
+  "11111111",
+]);
+
+const emailFormat = z.string().email();
+const usernameFormat = z.string().regex(/^[a-zA-Z0-9._-]{3,64}$/);
+
+export const identifierSchema = z
+  .string()
+  .trim()
+  .min(3, "Nhập email hợp lệ hoặc tên đăng nhập (3–64 ký tự)")
+  .max(120, "Email hoặc tên đăng nhập tối đa 120 ký tự")
+  .transform((val) => val.toLowerCase())
+  .refine(
+    (val) =>
+      emailFormat.safeParse(val).success ||
+      usernameFormat.safeParse(val).success,
+    "Nhập email hợp lệ hoặc tên đăng nhập (3–64 ký tự)"
+  );
+
+export const strongPasswordSchema = z
+  .string()
+  .min(8, "Mật khẩu tối thiểu 8 ký tự")
+  .max(128, "Mật khẩu tối đa 128 ký tự")
+  .refine(
+    (val) => !COMMON_WEAK_PASSWORDS.has(val.trim().toLowerCase()),
+    "Mật khẩu này quá phổ biến, vui lòng chọn mật khẩu hoặc cụm mật khẩu khác"
+  );
+
 export const categorySchema = z.enum([
   "rackets",
   "shoes",
@@ -90,22 +129,22 @@ export const updateOrderStatusSchema = z.object({
   status: orderStatusSchema,
 });
 
-export const adminLoginSchema = z.object({
-  username: z.string().trim().min(1, "Vui lòng nhập tài khoản"),
-  password: z.string().min(1, "Vui lòng nhập mật khẩu"),
+export const adminSetupSchema = z.object({
+  identifier: identifierSchema,
+  password: strongPasswordSchema,
 });
 
-export const adminSetupSchema = z.object({
-  username: z
+export const adminLoginSchema = z.object({
+  identifier: z
     .string()
     .trim()
-    .min(3, "Tên tài khoản tối thiểu 3 ký tự")
-    .max(40, "Tên tài khoản tối đa 40 ký tự")
-    .regex(/^[a-zA-Z0-9._-]+$/, "Chỉ dùng chữ cái, số và . _ -"),
-  password: z
-    .string()
-    .min(8, "Mật khẩu tối thiểu 8 ký tự")
-    .max(72, "Mật khẩu tối đa 72 ký tự")
-    .regex(/[A-Za-z]/, "Mật khẩu phải chứa ít nhất 1 chữ cái")
-    .regex(/\d/, "Mật khẩu phải chứa ít nhất 1 chữ số"),
+    .min(1, "Vui lòng nhập email hoặc tên đăng nhập")
+    .max(120)
+    .transform((v) => v.toLowerCase()),
+  password: z.string().min(1, "Vui lòng nhập mật khẩu").max(128),
+});
+
+export const adminChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại").max(128),
+  newPassword: strongPasswordSchema,
 });
