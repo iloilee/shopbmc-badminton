@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getStoreRepository, StoreServiceError } from "@/lib/db";
+import { StoreServiceError } from "@/lib/db";
+import { getStoreRepository } from "@/lib/store-context";
 import { createOrderSchema } from "@/lib/validation";
 
 export async function GET() {
@@ -11,8 +12,10 @@ export async function GET() {
 
   try {
     const repo = getStoreRepository();
-    const orders = repo.listOrders();
-    const stats = repo.getAdminStats();
+    const [orders, stats] = await Promise.all([
+      repo.listOrders(),
+      repo.getAdminStats(),
+    ]);
     return NextResponse.json({ orders, stats });
   } catch {
     return NextResponse.json(
@@ -28,13 +31,17 @@ export async function POST(req: NextRequest) {
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Thông tin đơn hàng không hợp lệ." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Thông tin đơn hàng không hợp lệ.",
+        },
         { status: 400 }
       );
     }
 
     const repo = getStoreRepository();
-    const order = repo.createOrder(parsed.data);
+    const order = await repo.createOrder(parsed.data);
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {
     if (err instanceof StoreServiceError) {

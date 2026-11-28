@@ -1,10 +1,22 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { getStoreRepository } from "@/lib/store-context";
 
 export async function GET() {
-  const username = await getAuthenticatedAdmin();
-  if (!username) {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
+  try {
+    const repo = getStoreRepository();
+    const hasAdmin = await repo.hasAdminUser();
+    const username = hasAdmin ? await getAuthenticatedAdmin() : null;
+
+    return NextResponse.json({
+      authenticated: Boolean(username),
+      ...(username ? { username } : {}),
+      needsSetup: !hasAdmin,
+    });
+  } catch {
+    return NextResponse.json(
+      { authenticated: false, needsSetup: false },
+      { status: 500 }
+    );
   }
-  return NextResponse.json({ authenticated: true, username });
 }

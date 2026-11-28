@@ -1,89 +1,155 @@
-import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getSessionSecret } from "./store-context";
 
 export const ADMIN_COOKIE_NAME = "bmc_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24;
+const PBKDF2_ITERATIONS = 100_000;
 
 interface SessionPayload {
   sub: string;
   exp: number;
 }
 
-function getAuthConfig() {
-  const username = process.env.ADMIN_USERNAME;
-  const password = process.env.ADMIN_PASSWORD;
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!username || !password || !secret) {
-    return null;
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
   }
-  return { username, password, secret };
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function timingSafeMatch(a: string, b: string): boolean {
-  const hashA = crypto.createHash("sha256").update(a).digest();
-  const hashB = crypto.createHash("sha256").update(b).digest();
-  return crypto.timingSafeEqual(hashA, hashB);
+function fromBase64Url(input: string): Uint8Array {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const binary = atob(padded + "=".repeat(padLen));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
-export function verifyAdminCredentials(
-  username: string,
+function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function derivePbkdf2(
+  password: string,
+  salt: Uint8Array
+): Promise<Uint8Array> {
+  const enc = new TextEncoder();
+  const baseKey = await globalThis.crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await globalThis.crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength) as ArrayBuffer,
+      iterations: PBKDF2_ITERATIONS,
+    },
+    baseKey,
+    256
+  );
+  return new Uint8Array(bits);
+}
+
+export async function hashPassword(
   password: string
-): boolean {
-  const cfg = getAuthConfig();
-  if (!cfg) return false;
-  return (
-    timingSafeMatch(username, cfg.username) &&
-    timingSafeMatch(password, cfg.password)
+): Promise<{ hash: string; salt: string }> {
+  const salt = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(salt);
+  const derived = await derivePbkdf2(password, salt);
+  return {
+    hash: toBase64Url(derived),
+    salt: toBase64Url(salt),
+  };
+}
+
+export async function verifyPassword(
+  password: string,
+  storedHash: string,
+  storedSalt: string
+): Promise<boolean> {
+  try {
+    const salt = fromBase64Url(storedSalt);
+    const expected = fromBase64Url(storedHash);
+    const derived = await derivePbkdf2(password, salt);
+    return constantTimeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+async function importHmacKey(secret: string): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  return globalThis.crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
   );
 }
 
-function signPayload(encodedPayload: string, secret: string): string {
-  return crypto
-    .createHmac("sha256", secret)
-    .update(encodedPayload)
-    .digest("base64url");
-}
-
-export function createAdminSessionToken(username: string): string {
-  const cfg = getAuthConfig();
-  if (!cfg) {
-    throw new Error("Admin authentication environment variables are not configured");
+export async function createAdminSessionToken(
+  username: string,
+  secretOverride?: string
+): Promise<string> {
+  const secret = secretOverride ?? getSessionSecret();
+  if (!secret) {
+    throw new Error("ADMIN_SESSION_SECRET is not configured");
   }
   const payload: SessionPayload = {
     sub: username,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
-    "base64url"
+  const encoded = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await importHmacKey(secret);
+  const sigBuf = await globalThis.crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(encoded)
   );
-  const sig = signPayload(encoded, cfg.secret);
+  const sig = toBase64Url(new Uint8Array(sigBuf));
   return `${encoded}.${sig}`;
 }
 
-export function verifyAdminSessionToken(
-  token: string | undefined | null
-): SessionPayload | null {
+export async function verifyAdminSessionToken(
+  token: string | undefined | null,
+  secretOverride?: string
+): Promise<SessionPayload | null> {
   if (!token) return null;
-  const cfg = getAuthConfig();
-  if (!cfg) return null;
+  const secret = secretOverride ?? getSessionSecret();
+  if (!secret) return null;
 
   const parts = token.split(".");
   if (parts.length !== 2) return null;
-
   const [encoded, providedSig] = parts;
   if (!encoded || !providedSig) return null;
 
-  const expectedSig = signPayload(encoded, cfg.secret);
-  const a = Buffer.from(providedSig, "utf8");
-  const b = Buffer.from(expectedSig, "utf8");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return null;
-  }
-
   try {
-    const payload = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8")
-    ) as SessionPayload;
+    const key = await importHmacKey(secret);
+    const sigBytes = fromBase64Url(providedSig);
+    const valid = await globalThis.crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes.buffer.slice(sigBytes.byteOffset, sigBytes.byteOffset + sigBytes.byteLength) as ArrayBuffer,
+      new TextEncoder().encode(encoded)
+    );
+    if (!valid) return null;
+
+    const payloadJson = new TextDecoder().decode(fromBase64Url(encoded));
+    const payload = JSON.parse(payloadJson) as SessionPayload;
     if (
       typeof payload.sub !== "string" ||
       typeof payload.exp !== "number" ||
@@ -100,7 +166,7 @@ export function verifyAdminSessionToken(
 export async function getAuthenticatedAdmin(): Promise<string | null> {
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE_NAME)?.value;
-  const session = verifyAdminSessionToken(token);
+  const session = await verifyAdminSessionToken(token);
   return session ? session.sub : null;
 }
 

@@ -2,6 +2,7 @@
 
 import {
   AlertTriangle,
+  KeyRound,
   LogOut,
   Package,
   Pencil,
@@ -54,10 +55,13 @@ const EMPTY_FORM: ProductFormState = {
 
 export function AdminDashboard() {
   const [checking, setChecking] = useState(true);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [adminUser, setAdminUser] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
 
   const [tab, setTab] = useState<"products" | "orders">("products");
   const [products, setProducts] = useState<Product[]>([]);
@@ -92,8 +96,11 @@ export function AdminDashboard() {
         const res = await fetch("/api/admin/me");
         if (res.ok) {
           const data = await res.json();
-          setAdminUser(data.username);
-          await loadAdminData();
+          setNeedsSetup(Boolean(data.needsSetup));
+          if (data.authenticated && data.username) {
+            setAdminUser(data.username);
+            await loadAdminData();
+          }
         }
       } finally {
         setChecking(false);
@@ -102,22 +109,56 @@ export function AdminDashboard() {
     checkSession();
   }, [loadAdminData]);
 
+  async function handleSetup(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    if (password !== confirmPassword) {
+      setAuthError("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      const res = await fetch("/api/admin/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Không thể khởi tạo tài khoản quản trị.");
+        return;
+      }
+      setNeedsSetup(false);
+      setAdminUser(data.username);
+      setPassword("");
+      setConfirmPassword("");
+      await loadAdminData();
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setAuthError(null);
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setAuthError(data.error || "Đăng nhập thất bại.");
-      return;
+    setAuthBusy(true);
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Đăng nhập thất bại.");
+        return;
+      }
+      setAdminUser(data.username);
+      setPassword("");
+      await loadAdminData();
+    } finally {
+      setAuthBusy(false);
     }
-    setAdminUser(data.username);
-    setPassword("");
-    await loadAdminData();
   }
 
   async function handleLogout() {
@@ -208,7 +249,87 @@ export function AdminDashboard() {
   if (checking) {
     return (
       <div className="py-16 text-center text-sm text-stone-500">
-        Đang kiểm tra phiên đăng nhập...
+        Đang kiểm tra trạng thái quản trị...
+      </div>
+    );
+  }
+
+  if (!adminUser && needsSetup) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <form
+          onSubmit={handleSetup}
+          className="rounded-3xl border border-teal-200 bg-white p-8 shadow-sm space-y-5"
+        >
+          <div className="text-center space-y-2">
+            <KeyRound className="w-10 h-10 text-teal-700 mx-auto" />
+            <h1 className="text-2xl font-extrabold text-slate-900">
+              Khởi tạo Quản trị viên
+            </h1>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Chưa có tài khoản quản trị nào. Tạo tài khoản Admin duy nhất cho
+              hệ thống ở lần thiết lập đầu tiên này; sau khi tạo xong, cổng khởi
+              tạo sẽ tự động khóa vĩnh viễn.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+              {authError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Tên đăng nhập Admin *
+            </label>
+            <input
+              type="text"
+              required
+              minLength={3}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Ví dụ: iloilee_admin"
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Mật khẩu (tối thiểu 8 ký tự, gồm chữ và số) *
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-stone-600 mb-1">
+              Xác nhận mật khẩu *
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={authBusy}
+            className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800 disabled:bg-stone-400 cursor-pointer"
+          >
+            {authBusy ? "Đang khởi tạo..." : "Tạo tài khoản Quản trị & Đăng nhập"}
+          </button>
+        </form>
       </div>
     );
   }
@@ -226,8 +347,7 @@ export function AdminDashboard() {
               Đăng nhập Quản trị
             </h1>
             <p className="text-xs text-stone-500">
-              Sử dụng tài khoản cấu hình trong file <code>.env.local</code>{" "}
-              (xem hướng dẫn trong <code>README.md</code>).
+              Đăng nhập bằng tài khoản Quản trị viên đã thiết lập trong hệ thống.
             </p>
           </div>
 
@@ -265,9 +385,10 @@ export function AdminDashboard() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-teal-700 cursor-pointer"
+            disabled={authBusy}
+            className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-teal-700 disabled:bg-stone-400 cursor-pointer"
           >
-            Đăng nhập
+            {authBusy ? "Đang xác thực..." : "Đăng nhập"}
           </button>
         </form>
       </div>
@@ -324,7 +445,7 @@ export function AdminDashboard() {
           </div>
           <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
             <span className="text-xs font-bold text-stone-500">
-              Sản phẩm trong SQLite
+              Sản phẩm trong D1
             </span>
             <p className="font-mono-num mt-2 text-2xl font-extrabold text-teal-700">
               {stats.totalProducts}
@@ -540,7 +661,7 @@ export function AdminDashboard() {
                     disabled={saving}
                     className="rounded-xl bg-teal-700 px-5 py-2 text-sm font-bold text-white hover:bg-teal-800 cursor-pointer"
                   >
-                    {saving ? "Đang lưu..." : "Lưu vào SQLite"}
+                    {saving ? "Đang lưu..." : "Lưu vào D1"}
                   </button>
                 </div>
               </div>

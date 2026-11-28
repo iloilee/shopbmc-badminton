@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getStoreRepository } from "@/lib/db";
+import { getStoreRepository } from "@/lib/store-context";
 import type { CategoryKey, ProductFilters } from "@/lib/types";
 import { productPayloadSchema } from "@/lib/validation";
 
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const limit = sp.get("limit") ? Number(sp.get("limit")) : 60;
 
     const repo = getStoreRepository();
-    const result = repo.listProducts({
+    const result = await repo.listProducts({
       category,
       brand,
       q,
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     const repo = getStoreRepository();
-    const created = repo.createProduct(parsed.data);
+    const created = await repo.createProduct(parsed.data);
     return NextResponse.json({ product: created }, { status: 201 });
   } catch {
     return NextResponse.json(

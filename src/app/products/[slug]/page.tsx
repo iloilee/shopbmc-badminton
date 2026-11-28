@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { getStoreRepository } from "@/lib/db";
 import { CATEGORY_LABELS } from "@/lib/format";
+import { getStoreRepository } from "@/lib/store-context";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +15,13 @@ export default async function ProductDetailPage({
 }) {
   const { slug } = await params;
   const repo = getStoreRepository();
-  const product = repo.getProductBySlug(slug);
+  const product = await repo.getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const related = repo.getRelatedProducts(product.category, product.id, 4);
+  const related = await repo.getRelatedProducts(product.category, product.id, 4);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-12">

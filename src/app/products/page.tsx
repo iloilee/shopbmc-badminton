@@ -1,5 +1,5 @@
 import { CatalogClient } from "@/components/CatalogClient";
-import { getStoreRepository } from "@/lib/db";
+import { getStoreRepository } from "@/lib/store-context";
 import type { CategoryKey } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export default async function ProductsPage({
   const initialPrice = typeof sp.price === "string" ? sp.price : "all";
 
   const repo = getStoreRepository();
-  const { items, brands } = repo.listProducts({ limit: 100 });
+  const { items, brands } = await repo.listProducts({ limit: 100 });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">

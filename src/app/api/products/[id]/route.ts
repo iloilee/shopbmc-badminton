@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getStoreRepository } from "@/lib/db";
+import { getStoreRepository } from "@/lib/store-context";
 import { productPayloadSchema } from "@/lib/validation";
 
 export async function GET(
@@ -13,8 +13,8 @@ export async function GET(
     const numericId = Number(id);
     const product =
       Number.isInteger(numericId) && numericId > 0
-        ? repo.getProductById(numericId)
-        : repo.getProductBySlug(id);
+        ? await repo.getProductById(numericId)
+        : await repo.getProductBySlug(id);
 
     if (!product) {
       return NextResponse.json(
@@ -57,7 +57,7 @@ export async function PATCH(
     }
 
     const repo = getStoreRepository();
-    const updated = repo.updateProduct(numericId, parsed.data);
+    const updated = await repo.updateProduct(numericId, parsed.data);
     if (!updated) {
       return NextResponse.json(
         { error: "Không tìm thấy sản phẩm." },
@@ -90,7 +90,7 @@ export async function DELETE(
     }
 
     const repo = getStoreRepository();
-    const ok = repo.deleteProduct(numericId);
+    const ok = await repo.deleteProduct(numericId);
     if (!ok) {
       return NextResponse.json(
         { error: "Không tìm thấy sản phẩm." },

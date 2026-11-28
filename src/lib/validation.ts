@@ -94,3 +94,18 @@ export const adminLoginSchema = z.object({
   username: z.string().trim().min(1, "Vui lòng nhập tài khoản"),
   password: z.string().min(1, "Vui lòng nhập mật khẩu"),
 });
+
+export const adminSetupSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, "Tên tài khoản tối thiểu 3 ký tự")
+    .max(40, "Tên tài khoản tối đa 40 ký tự")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Chỉ dùng chữ cái, số và . _ -"),
+  password: z
+    .string()
+    .min(8, "Mật khẩu tối thiểu 8 ký tự")
+    .max(72, "Mật khẩu tối đa 72 ký tự")
+    .regex(/[A-Za-z]/, "Mật khẩu phải chứa ít nhất 1 chữ cái")
+    .regex(/\d/, "Mật khẩu phải chứa ít nhất 1 chữ số"),
+});

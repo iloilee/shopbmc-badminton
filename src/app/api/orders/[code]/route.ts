@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getStoreRepository } from "@/lib/db";
 import { maskPhone } from "@/lib/format";
+import { getStoreRepository } from "@/lib/store-context";
 import { updateOrderStatusSchema } from "@/lib/validation";
 
 export async function GET(
@@ -11,7 +11,7 @@ export async function GET(
   try {
     const { code } = await context.params;
     const repo = getStoreRepository();
-    const order = repo.getOrderByCode(code);
+    const order = await repo.getOrderByCode(code);
     if (!order) {
       return NextResponse.json(
         { error: `Không tìm thấy đơn hàng với mã "${code}".` },
@@ -19,7 +19,6 @@ export async function GET(
       );
     }
 
-    // Mask sensitive customer contact fields on public tracking endpoint
     return NextResponse.json({
       order: {
         ...order,
@@ -56,7 +55,7 @@ export async function PATCH(
     }
 
     const repo = getStoreRepository();
-    const updated = repo.updateOrderStatus(code, parsed.data.status);
+    const updated = await repo.updateOrderStatus(code, parsed.data.status);
     if (!updated) {
       return NextResponse.json(
         { error: "Không tìm thấy đơn hàng." },

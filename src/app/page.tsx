@@ -2,7 +2,7 @@ import { ArrowRight, Award, RefreshCw, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { HeroSlider } from "@/components/HeroSlider";
 import { ProductCard } from "@/components/ProductCard";
-import { getStoreRepository } from "@/lib/db";
+import { getStoreRepository } from "@/lib/store-context";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +36,13 @@ const CATEGORIES = [
 
 const BRANDS = ["Yonex", "Victor", "Li-Ning", "Kamito", "Kumpoo", "Ligpro"];
 
-export default function HomePage() {
+export default async function HomePage() {
   const repo = getStoreRepository();
-  const counts = repo.getCategoryCounts();
-  const featured = repo.listProducts({ featured: true, limit: 8 }).items;
+  const [counts, featuredResult] = await Promise.all([
+    repo.getCategoryCounts(),
+    repo.listProducts({ featured: true, limit: 8 }),
+  ]);
+  const featured = featuredResult.items;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 space-y-14">

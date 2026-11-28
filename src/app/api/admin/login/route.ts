@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   buildAdminCookieOptions,
   createAdminSessionToken,
-  verifyAdminCredentials,
+  verifyPassword,
 } from "@/lib/auth";
+import { getStoreRepository } from "@/lib/store-context";
 import { adminLoginSchema } from "@/lib/validation";
 
 export async function POST(req: NextRequest) {
@@ -12,21 +13,45 @@ export async function POST(req: NextRequest) {
     const parsed = adminLoginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Vui lòng nhập đầy đủ thông tin." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Vui lòng nhập đầy đủ thông tin.",
+        },
         { status: 400 }
       );
     }
 
-    const { username, password } = parsed.data;
-    if (!verifyAdminCredentials(username, password)) {
+    const repo = getStoreRepository();
+    const hasAdmin = await repo.hasAdminUser();
+    if (!hasAdmin) {
+      return NextResponse.json(
+        { error: "Chưa có tài khoản quản trị. Vui lòng khởi tạo lần đầu." },
+        { status: 400 }
+      );
+    }
+
+    const user = await repo.getAdminUserByUsername(parsed.data.username);
+    const valid =
+      user !== null &&
+      (await verifyPassword(
+        parsed.data.password,
+        user.passwordHash,
+        user.passwordSalt
+      ));
+
+    if (!valid || !user) {
       return NextResponse.json(
         { error: "Tài khoản hoặc mật khẩu không chính xác." },
         { status: 401 }
       );
     }
 
-    const token = createAdminSessionToken(username);
-    const response = NextResponse.json({ authenticated: true, username });
+    const token = await createAdminSessionToken(user.username);
+    const response = NextResponse.json({
+      authenticated: true,
+      username: user.username,
+    });
     response.cookies.set({
       ...buildAdminCookieOptions(),
       value: token,

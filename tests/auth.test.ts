@@ -1,42 +1,34 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   createAdminSessionToken,
-  verifyAdminCredentials,
+  hashPassword,
   verifyAdminSessionToken,
+  verifyPassword,
 } from "../src/lib/auth";
 
-describe("admin auth helpers", () => {
-  const prevEnv = { ...process.env };
+const TEST_SECRET = "test-session-secret-minimum-32-characters-long";
 
-  beforeEach(() => {
-    process.env.ADMIN_USERNAME = "admin";
-    process.env.ADMIN_PASSWORD = "test-password-123";
-    process.env.ADMIN_SESSION_SECRET = "test-secret-key-32-chars-minimum";
+describe("Web Crypto admin auth helpers", () => {
+  it("hashes and verifies passwords with PBKDF2-SHA256", async () => {
+    const { hash, salt } = await hashPassword("ShopBMC2026");
+    expect(await verifyPassword("ShopBMC2026", hash, salt)).toBe(true);
+    expect(await verifyPassword("WrongPassword1", hash, salt)).toBe(false);
   });
 
-  afterEach(() => {
-    process.env = { ...prevEnv };
-  });
-
-  it("verifies valid admin credentials and rejects invalid ones", () => {
-    expect(verifyAdminCredentials("admin", "test-password-123")).toBe(true);
-    expect(verifyAdminCredentials("admin", "wrong-pass")).toBe(false);
-    expect(verifyAdminCredentials("other", "test-password-123")).toBe(false);
-  });
-
-  it("fails closed when env secrets are missing", () => {
-    delete process.env.ADMIN_SESSION_SECRET;
-    expect(verifyAdminCredentials("admin", "test-password-123")).toBe(false);
-    expect(() => createAdminSessionToken("admin")).toThrow();
-  });
-
-  it("creates and verifies signed session tokens, rejecting tampered tokens", () => {
-    const token = createAdminSessionToken("admin");
-    const verified = verifyAdminSessionToken(token);
-    expect(verified?.sub).toBe("admin");
+  it("creates and verifies HMAC-SHA256 session tokens and rejects tampered tokens", async () => {
+    const token = await createAdminSessionToken("owner_admin", TEST_SECRET);
+    const verified = await verifyAdminSessionToken(token, TEST_SECRET);
+    expect(verified?.sub).toBe("owner_admin");
 
     const tampered = token.slice(0, -4) + "AAAA";
-    expect(verifyAdminSessionToken(tampered)).toBeNull();
-    expect(verifyAdminSessionToken(undefined)).toBeNull();
+    expect(await verifyAdminSessionToken(tampered, TEST_SECRET)).toBeNull();
+    expect(await verifyAdminSessionToken(undefined, TEST_SECRET)).toBeNull();
+  });
+
+  it("fails closed when session secret is missing", async () => {
+    await expect(
+      createAdminSessionToken("owner_admin", "")
+    ).rejects.toThrow();
+    expect(await verifyAdminSessionToken("abc.def", "")).toBeNull();
   });
 });

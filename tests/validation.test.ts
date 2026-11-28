@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createOrderSchema, productPayloadSchema } from "../src/lib/validation";
+import {
+  adminSetupSchema,
+  createOrderSchema,
+  productPayloadSchema,
+} from "../src/lib/validation";
 
 describe("validation schemas", () => {
   it("accepts valid checkout payload", () => {
@@ -70,5 +74,28 @@ describe("validation schemas", () => {
       description: "Mô tả sản phẩm hợp lệ trên 10 ký tự.",
     });
     expect(badPrice.success).toBe(false);
+  });
+
+  it("validates initial admin setup credentials strictly", () => {
+    expect(
+      adminSetupSchema.safeParse({
+        username: "iloilee_admin",
+        password: "StrongPass99",
+      }).success
+    ).toBe(true);
+
+    expect(
+      adminSetupSchema.safeParse({
+        username: "ab",
+        password: "StrongPass99",
+      }).success
+    ).toBe(false);
+
+    expect(
+      adminSetupSchema.safeParse({
+        username: "admin",
+        password: "onlyletters",
+      }).success
+    ).toBe(false);
   });
 });
