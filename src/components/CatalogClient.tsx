@@ -118,7 +118,7 @@ export function CatalogClient({
               className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${
                 category === cat
                   ? "bg-orange-600 text-white shadow-sm"
-                  : "bg-white border border-stone-200 text-slate-700 hover:bg-stone-100"
+                  : "bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800"
               }`}
             >
               {cat === "all" ? "Tất cả sản phẩm" : CATEGORY_LABELS[cat]}
@@ -127,15 +127,15 @@ export function CatalogClient({
         )}
       </div>
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <div className="lg:col-span-2">
           <label
             htmlFor="catalog-search"
-            className="block text-xs font-bold text-stone-500 mb-1"
+            className="block text-xs font-bold text-stone-500 dark:text-slate-400 mb-1"
           >
             Tìm theo tên hoặc hãng
           </label>
-          <div className="flex items-center rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+          <div className="flex items-center rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-950 px-3 py-2">
             <Search className="w-4 h-4 text-stone-400 mr-2 shrink-0" />
             <input
               id="catalog-search"
@@ -148,7 +148,7 @@ export function CatalogClient({
                 syncUrl({ category, brand, q: v, sort, price: priceRange });
               }}
               placeholder="Ví dụ: Astrox, 65Z3, Halbertec..."
-              className="w-full bg-transparent text-sm focus:outline-none"
+              className="w-full !bg-transparent !border-0 text-sm focus:outline-none"
             />
           </div>
         </div>
@@ -156,7 +156,7 @@ export function CatalogClient({
         <div>
           <label
             htmlFor="catalog-brand"
-            className="block text-xs font-bold text-stone-500 mb-1"
+            className="block text-xs font-bold text-stone-500 dark:text-slate-400 mb-1"
           >
             Thương hiệu
           </label>
@@ -183,7 +183,7 @@ export function CatalogClient({
         <div>
           <label
             htmlFor="catalog-price"
-            className="block text-xs font-bold text-stone-500 mb-1"
+            className="block text-xs font-bold text-stone-500 dark:text-slate-400 mb-1"
           >
             Mức giá
           </label>
@@ -208,7 +208,7 @@ export function CatalogClient({
         <div>
           <label
             htmlFor="catalog-sort"
-            className="block text-xs font-bold text-stone-500 mb-1"
+            className="block text-xs font-bold text-stone-500 dark:text-slate-400 mb-1"
           >
             Sắp xếp
           </label>
@@ -230,10 +230,13 @@ export function CatalogClient({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-stone-600">
+      <div className="flex items-center justify-between text-sm text-stone-600 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <SlidersHorizontal className="w-4 h-4 text-teal-700" />
-          Hiển thị <strong className="font-mono-num text-slate-900">{filtered.length}</strong>{" "}
+          <SlidersHorizontal className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+          Hiển thị{" "}
+          <strong className="font-mono-num text-slate-900 dark:text-white">
+            {filtered.length}
+          </strong>{" "}
           sản phẩm
         </span>
         {(category !== "all" ||
@@ -244,7 +247,7 @@ export function CatalogClient({
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 dark:text-orange-400 hover:text-orange-700 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Xóa bộ lọc
@@ -253,11 +256,11 @@ export function CatalogClient({
       </div>
 
       {pagedItems.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white py-16 px-4 text-center space-y-3">
-          <p className="text-base font-bold text-slate-800">
+        <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-16 px-4 text-center space-y-3">
+          <p className="text-base font-bold text-slate-800 dark:text-white">
             Không tìm thấy sản phẩm phù hợp.
           </p>
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-stone-500 dark:text-slate-400">
             Hãy thử đổi từ khóa hoặc đặt lại bộ lọc để xem toàn bộ 60 sản phẩm.
           </p>
           <button
@@ -288,8 +291,8 @@ export function CatalogClient({
               }}
               className={`font-mono-num h-9 w-9 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
                 safePage === num
-                  ? "bg-slate-900 text-white"
-                  : "bg-white border border-stone-200 text-slate-700 hover:bg-stone-100"
+                  ? "bg-slate-900 dark:bg-orange-600 text-white"
+                  : "bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800"
               }`}
             >
               {num}

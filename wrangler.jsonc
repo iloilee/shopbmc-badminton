@@ -25,6 +25,7 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/*",
+      "!/icon.svg",
       "!/_next/static/*",
       "!/*/_next/static/*"
     ]

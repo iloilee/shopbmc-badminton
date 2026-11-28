@@ -76,21 +76,21 @@ export default function CheckoutPage() {
   if (createdOrder) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <div className="rounded-3xl border border-emerald-200 bg-white p-8 shadow-sm text-center space-y-4">
-          <CheckCircle2 className="w-14 h-14 text-teal-600 mx-auto" />
-          <h1 className="text-2xl font-extrabold text-slate-900">
+        <div className="rounded-3xl border border-emerald-200 dark:border-emerald-900/70 bg-white dark:bg-slate-900 p-8 shadow-sm text-center space-y-4">
+          <CheckCircle2 className="w-14 h-14 text-teal-600 dark:text-teal-400 mx-auto" />
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             Đặt hàng thành công!
           </h1>
-          <p className="text-sm text-stone-600">
-            Đơn hàng của bạn đã được lưu vào hệ thống SQLite. Lưu lại mã vận đơn
-            bên dưới để tra cứu trạng thái:
+          <p className="text-sm text-stone-600 dark:text-slate-300">
+            Đơn hàng của bạn đã được lưu vào hệ thống. Lưu lại mã vận đơn bên
+            dưới để tra cứu trạng thái:
           </p>
-          <div className="font-mono-num inline-block rounded-2xl bg-stone-100 px-6 py-3 text-2xl font-extrabold text-orange-600 border border-stone-200">
+          <div className="font-mono-num inline-block rounded-2xl bg-stone-100 dark:bg-slate-800 px-6 py-3 text-2xl font-extrabold text-orange-600 dark:text-orange-400 border border-stone-200 dark:border-slate-700">
             {createdOrder.code}
           </div>
-          <div className="text-sm text-stone-600">
+          <div className="text-sm text-stone-600 dark:text-slate-300">
             Tổng thanh toán:{" "}
-            <strong className="font-mono-num text-slate-900">
+            <strong className="font-mono-num text-slate-900 dark:text-white">
               {formatVnd(createdOrder.total)}
             </strong>
           </div>
@@ -103,7 +103,7 @@ export default function CheckoutPage() {
             </Link>
             <Link
               href="/products"
-              className="rounded-xl border border-stone-200 px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-stone-100"
+              className="rounded-xl border border-stone-200 dark:border-slate-700 px-5 py-2.5 text-sm font-bold text-slate-800 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800"
             >
               Tiếp tục mua sắm
             </Link>
@@ -116,11 +116,11 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
-        <ShoppingBag className="w-12 h-12 text-stone-300 mx-auto" />
-        <h1 className="text-2xl font-extrabold text-slate-900">
+        <ShoppingBag className="w-12 h-12 text-stone-300 dark:text-slate-600 mx-auto" />
+        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
           Giỏ hàng đang trống
         </h1>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-stone-500 dark:text-slate-400">
           Hãy chọn thêm sản phẩm cầu lông trước khi tiến hành thanh toán.
         </p>
         <Link
@@ -135,28 +135,28 @@ export default function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="text-3xl font-extrabold text-slate-900 mb-6">
+      <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-6">
         Thanh toán đơn hàng
       </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-4"
+          className="lg:col-span-7 rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4"
         >
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             Thông tin người nhận
           </h2>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 px-4 py-3 text-sm font-medium text-rose-800 dark:text-rose-200">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-stone-600 mb-1">
+              <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                 Họ và tên *
               </label>
               <input
@@ -170,7 +170,7 @@ export default function CheckoutPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-stone-600 mb-1">
+              <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                 Số điện thoại *
               </label>
               <input
@@ -185,7 +185,7 @@ export default function CheckoutPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Email (không bắt buộc)
             </label>
             <input
@@ -198,7 +198,7 @@ export default function CheckoutPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Địa chỉ giao hàng *
             </label>
             <input
@@ -212,7 +212,7 @@ export default function CheckoutPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Ghi chú (ví dụ mức căng cước, giờ nhận hàng)
             </label>
             <textarea
@@ -225,7 +225,7 @@ export default function CheckoutPage() {
           </div>
 
           <div>
-            <span className="block text-xs font-bold text-stone-600 mb-2">
+            <span className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-2">
               Phương thức thanh toán
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -240,8 +240,8 @@ export default function CheckoutPage() {
                   key={m.id}
                   className={`flex items-center gap-2.5 rounded-xl border p-3 text-sm font-semibold cursor-pointer ${
                     paymentMethod === m.id
-                      ? "border-orange-600 bg-orange-50 text-orange-800"
-                      : "border-stone-200 text-slate-700"
+                      ? "border-orange-600 bg-orange-50 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300"
+                      : "border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
                   }`}
                 >
                   <input
@@ -267,12 +267,12 @@ export default function CheckoutPage() {
           </button>
         </form>
 
-        <aside className="lg:col-span-5 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">
+        <aside className="lg:col-span-5 rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             Tóm tắt đơn hàng ({items.length} dòng)
           </h2>
 
-          <div className="divide-y divide-stone-100 max-h-72 overflow-y-auto pr-1">
+          <div className="divide-y divide-stone-100 dark:divide-slate-800 max-h-72 overflow-y-auto pr-1">
             {items.map((item) => (
               <div
                 key={`${item.productId}-${item.variant}`}
@@ -281,82 +281,82 @@ export default function CheckoutPage() {
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="h-14 w-14 rounded-lg bg-stone-100 p-1 object-contain"
+                  className="h-14 w-14 rounded-lg bg-stone-100 dark:bg-white/95 p-1 object-contain"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     {item.name}
                   </p>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-stone-500 dark:text-slate-400">
                     {item.variant} × {item.quantity}
                   </p>
                 </div>
-                <span className="font-mono-num text-sm font-bold text-slate-900">
+                <span className="font-mono-num text-sm font-bold text-slate-900 dark:text-white">
                   {formatVnd(item.price * item.quantity)}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-stone-200 pt-4 space-y-2">
-            <label className="block text-xs font-bold text-stone-600">
-              Mã giảm giá (Thử nhập <code className="text-orange-600">BMC10</code>)
+          <div className="border-t border-stone-200 dark:border-slate-800 pt-4 space-y-2">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300">
+              Mã giảm giá (Thử nhập <code className="text-orange-600 dark:text-orange-400">BMC10</code>)
             </label>
             <div className="flex gap-2">
-              <div className="flex-1 flex items-center rounded-xl border border-stone-200 bg-stone-50 px-3">
+              <div className="flex-1 flex items-center rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-950 px-3">
                 <Tag className="w-4 h-4 text-stone-400 mr-2" />
                 <input
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder="BMC10"
-                  className="w-full bg-transparent py-2 text-sm uppercase focus:outline-none"
+                  className="w-full !bg-transparent !border-0 py-2 text-sm uppercase focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleApplyCoupon}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
+                className="rounded-xl bg-slate-900 dark:bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 dark:hover:bg-teal-600 cursor-pointer"
               >
                 Áp dụng
               </button>
             </div>
             {pricing.couponError && (
-              <p className="text-xs font-medium text-rose-600">
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                 {pricing.couponError}
               </p>
             )}
             {pricing.appliedCoupon && (
-              <p className="text-xs font-semibold text-teal-700">
+              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
                 Đã áp dụng mã {pricing.appliedCoupon} (-10%, tối đa 500.000đ)
               </p>
             )}
           </div>
 
-          <div className="border-t border-stone-200 pt-4 space-y-2 text-sm">
-            <div className="flex justify-between text-stone-600">
+          <div className="border-t border-stone-200 dark:border-slate-800 pt-4 space-y-2 text-sm">
+            <div className="flex justify-between text-stone-600 dark:text-slate-400">
               <span>Tạm tính</span>
-              <span className="font-mono-num font-semibold">
+              <span className="font-mono-num font-semibold text-slate-900 dark:text-slate-100">
                 {formatVnd(pricing.subtotal)}
               </span>
             </div>
-            <div className="flex justify-between text-stone-600">
+            <div className="flex justify-between text-stone-600 dark:text-slate-400">
               <span>Giảm giá</span>
-              <span className="font-mono-num font-semibold text-teal-700">
+              <span className="font-mono-num font-semibold text-teal-700 dark:text-teal-400">
                 -{formatVnd(pricing.discount)}
               </span>
             </div>
-            <div className="flex justify-between text-stone-600">
+            <div className="flex justify-between text-stone-600 dark:text-slate-400">
               <span>Phí vận chuyển</span>
-              <span className="font-mono-num font-semibold">
+              <span className="font-mono-num font-semibold text-slate-900 dark:text-slate-100">
                 {pricing.shippingFee === 0
                   ? "Miễn phí"
                   : formatVnd(pricing.shippingFee)}
               </span>
             </div>
-            <div className="border-t border-stone-200 pt-3 flex justify-between text-base font-extrabold text-slate-900">
+            <div className="border-t border-stone-200 dark:border-slate-800 pt-3 flex justify-between text-base font-extrabold text-slate-900 dark:text-white">
               <span>Tổng cộng</span>
-              <span className="font-mono-num text-xl text-orange-600">
+              <span className="font-mono-num text-xl text-orange-600 dark:text-orange-400">
                 {formatVnd(pricing.total)}
               </span>
             </div>

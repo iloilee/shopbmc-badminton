@@ -39,10 +39,10 @@ export default function NewsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 space-y-8">
       <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+        <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
           Kiến thức cầu lông
         </span>
-        <h1 className="text-3xl font-extrabold text-slate-900 mt-1">
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
           Tin tức & Cẩm nang chọn trang bị
         </h1>
       </div>
@@ -51,22 +51,22 @@ export default function NewsPage() {
         {ARTICLES.map((art) => (
           <article
             key={art.title}
-            className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm flex flex-col justify-between space-y-4"
+            className="rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col justify-between space-y-4"
           >
             <div>
-              <span className="inline-block rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
+              <span className="inline-block rounded-full bg-orange-50 dark:bg-orange-950/60 px-3 py-1 text-xs font-bold text-orange-700 dark:text-orange-300">
                 {art.tag}
               </span>
-              <h2 className="mt-3 text-xl font-extrabold text-slate-900">
+              <h2 className="mt-3 text-xl font-extrabold text-slate-900 dark:text-white">
                 {art.title}
               </h2>
-              <p className="mt-2 text-sm text-stone-600 leading-relaxed">
+              <p className="mt-2 text-sm text-stone-600 dark:text-slate-300 leading-relaxed">
                 {art.summary}
               </p>
             </div>
             <Link
               href={art.href}
-              className="text-sm font-bold text-teal-700 hover:text-orange-600"
+              className="text-sm font-bold text-teal-700 dark:text-teal-400 hover:text-orange-600 dark:hover:text-orange-400"
             >
               {art.cta} →
             </Link>

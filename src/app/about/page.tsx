@@ -5,17 +5,17 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 space-y-10">
       <div className="space-y-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+        <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
           Giới thiệu ShopBMC
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
           Từ đồ án sinh viên đến hệ thống bán lẻ cầu lông chuẩn Full-Stack
         </h1>
-        <p className="text-base text-stone-600 leading-relaxed">
+        <p className="text-base text-stone-600 dark:text-slate-300 leading-relaxed">
           <strong>ShopBMC Badminton Store</strong> được tái thiết kế toàn diện từ
           website HTML tĩnh năm 2024 thành ứng dụng thương mại điện tử hiện đại,
           kết hợp kho 60 sản phẩm cầu lông thực tế cùng kiến trúc REST API và cơ
-          sở dữ liệu SQLite cục bộ.
+          sở dữ liệu Cloudflare D1.
         </p>
       </div>
 
@@ -44,11 +44,15 @@ export default function AboutPage() {
         ].map((card) => (
           <div
             key={card.title}
-            className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-2"
+            className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-2"
           >
-            <card.icon className="w-6 h-6 text-orange-600" />
-            <h2 className="text-lg font-bold text-slate-900">{card.title}</h2>
-            <p className="text-sm text-stone-600 leading-relaxed">{card.desc}</p>
+            <card.icon className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {card.title}
+            </h2>
+            <p className="text-sm text-stone-600 dark:text-slate-300 leading-relaxed">
+              {card.desc}
+            </p>
           </div>
         ))}
       </div>

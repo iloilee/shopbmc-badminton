@@ -1,16 +1,38 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --surface: #fafaf9;
   --ink: #111827;
   --emerald: #0f766e;
   --orange: #ea580c;
 }
 
+.dark {
+  color-scheme: dark;
+  --surface: #0b1120;
+  --ink: #f8fafc;
+}
+
 body {
   background-color: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select,
+.dark textarea {
+  color: #f8fafc;
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b;
 }
 
 .font-mono-num {

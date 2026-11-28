@@ -33,40 +33,42 @@ export function CartDrawer() {
 
       <aside
         aria-label="Giỏ hàng"
-        className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+        className="relative z-10 flex h-full w-full max-w-md flex-col bg-white dark:bg-slate-900 shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-stone-200 dark:border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-orange-600" />
-            <h2 className="text-lg font-bold text-slate-900">Giỏ hàng của bạn</h2>
+            <ShoppingBag className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              Giỏ hàng của bạn
+            </h2>
           </div>
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Đóng giỏ hàng"
-            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-slate-900 cursor-pointer"
+            className="rounded-lg p-1.5 text-stone-500 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="border-b border-stone-200 bg-stone-50 px-5 py-3">
-          <p className="text-xs font-medium text-slate-700 mb-1.5">
+        <div className="border-b border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-950/60 px-5 py-3">
+          <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             {remainingForFreeShip === 0 ? (
-              <span className="text-teal-700 font-semibold">
+              <span className="text-teal-700 dark:text-teal-400 font-semibold">
                 Bạn đã đủ điều kiện miễn phí vận chuyển!
               </span>
             ) : (
               <>
                 Mua thêm{" "}
-                <strong className="font-mono-num text-orange-600">
+                <strong className="font-mono-num text-orange-600 dark:text-orange-400">
                   {formatVnd(remainingForFreeShip)}
                 </strong>{" "}
                 để được miễn phí vận chuyển
               </>
             )}
           </p>
-          <div className="h-1.5 w-full rounded-full bg-stone-200 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-slate-800 overflow-hidden">
             <div
               className="h-full bg-teal-600 transition-all duration-300"
               style={{ width: `${progressPct}%` }}
@@ -77,8 +79,8 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {items.length === 0 ? (
             <div className="py-16 text-center space-y-3">
-              <ShoppingBag className="w-10 h-10 text-stone-300 mx-auto" />
-              <p className="text-sm text-stone-500">
+              <ShoppingBag className="w-10 h-10 text-stone-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm text-stone-500 dark:text-slate-400">
                 Chưa có sản phẩm nào trong giỏ hàng.
               </p>
               <Link
@@ -93,26 +95,26 @@ export function CartDrawer() {
             items.map((item) => (
               <div
                 key={`${item.productId}-${item.variant}`}
-                className="flex gap-3.5 border-b border-stone-100 pb-4"
+                className="flex gap-3.5 border-b border-stone-100 dark:border-slate-800 pb-4"
               >
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="h-20 w-20 rounded-xl bg-stone-100 p-1.5 object-contain shrink-0"
+                  className="h-20 w-20 rounded-xl bg-stone-100 dark:bg-white/95 p-1.5 object-contain shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <Link
                     href={`/products/${item.slug}`}
                     onClick={() => setDrawerOpen(false)}
-                    className="text-sm font-bold text-slate-900 hover:text-orange-600 line-clamp-2"
+                    className="text-sm font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 line-clamp-2"
                   >
                     {item.name}
                   </Link>
-                  <p className="text-xs text-stone-500 mt-0.5">
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
                     Phân loại: <span className="font-medium">{item.variant}</span>
                   </p>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="font-mono-num text-sm font-bold text-orange-600">
+                    <span className="font-mono-num text-sm font-bold text-orange-600 dark:text-orange-400">
                       {formatVnd(item.price)}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -122,7 +124,7 @@ export function CartDrawer() {
                         onClick={() =>
                           updateQuantity(item.productId, item.variant, -1)
                         }
-                        className="h-7 w-7 rounded-lg border border-stone-200 flex items-center justify-center hover:bg-stone-100 cursor-pointer"
+                        className="h-7 w-7 rounded-lg border border-stone-200 dark:border-slate-700 flex items-center justify-center hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -135,7 +137,7 @@ export function CartDrawer() {
                         onClick={() =>
                           updateQuantity(item.productId, item.variant, 1)
                         }
-                        className="h-7 w-7 rounded-lg border border-stone-200 flex items-center justify-center hover:bg-stone-100 cursor-pointer"
+                        className="h-7 w-7 rounded-lg border border-stone-200 dark:border-slate-700 flex items-center justify-center hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -156,10 +158,10 @@ export function CartDrawer() {
         </div>
 
         {items.length > 0 && (
-          <div className="border-t border-stone-200 bg-white px-5 py-4 space-y-3">
+          <div className="border-t border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-stone-600">Tạm tính</span>
-              <span className="font-mono-num text-lg font-extrabold text-slate-900">
+              <span className="text-stone-600 dark:text-slate-400">Tạm tính</span>
+              <span className="font-mono-num text-lg font-extrabold text-slate-900 dark:text-white">
                 {formatVnd(subtotal)}
               </span>
             </div>

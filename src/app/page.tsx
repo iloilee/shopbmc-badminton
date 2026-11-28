@@ -73,14 +73,18 @@ export default async function HomePage() {
         ].map((item) => (
           <div
             key={item.title}
-            className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
+            className="flex items-start gap-3 rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
           >
-            <div className="rounded-xl bg-teal-50 p-2.5 text-teal-700 shrink-0">
+            <div className="rounded-xl bg-teal-50 dark:bg-teal-950/70 p-2.5 text-teal-700 dark:text-teal-400 shrink-0">
               <item.icon className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">{item.title}</h2>
-              <p className="text-xs text-stone-500 mt-0.5">{item.desc}</p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {item.title}
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                {item.desc}
+              </p>
             </div>
           </div>
         ))}
@@ -89,16 +93,16 @@ export default async function HomePage() {
       <section>
         <div className="flex items-end justify-between mb-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
               Danh mục sản phẩm
             </span>
-            <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
               Trang bị theo từng vị trí trên sân
             </h2>
           </div>
           <Link
             href="/products"
-            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 hover:text-orange-700"
+            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 dark:text-orange-400 hover:text-orange-700"
           >
             Xem tất cả 60 sản phẩm
             <ArrowRight className="w-4 h-4" />
@@ -134,16 +138,16 @@ export default async function HomePage() {
       <section>
         <div className="flex items-end justify-between mb-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-600">
+            <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
               Lựa chọn hàng đầu
             </span>
-            <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
               Sản phẩm nổi bật
             </h2>
           </div>
           <Link
             href="/products"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 hover:text-orange-700"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 dark:text-orange-400 hover:text-orange-700"
           >
             Khám phá kho hàng
             <ArrowRight className="w-4 h-4" />
@@ -157,13 +161,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-stone-200 bg-white p-6 sm:p-8 shadow-sm">
+      <section className="rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900">
+            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
               Thương hiệu phân phối chính thức
             </h2>
-            <p className="text-sm text-stone-500 mt-1">
+            <p className="text-sm text-stone-500 dark:text-slate-400 mt-1">
               Chọn nhanh theo thương hiệu bạn yêu thích
             </p>
           </div>
@@ -172,7 +176,7 @@ export default async function HomePage() {
               <Link
                 key={brand}
                 href={`/products?brand=${encodeURIComponent(brand)}`}
-                className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm font-bold text-slate-800 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-700 transition-colors"
+                className="rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 px-4 py-2 text-sm font-bold text-slate-800 dark:text-slate-100 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/60 hover:text-orange-700 dark:hover:text-orange-400 transition-colors"
               >
                 {brand}
               </Link>

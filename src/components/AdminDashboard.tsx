@@ -352,7 +352,7 @@ export function AdminDashboard() {
 
   if (checking) {
     return (
-      <div className="py-16 text-center text-sm text-stone-500">
+      <div className="py-16 text-center text-sm text-stone-500 dark:text-slate-400">
         Đang kiểm tra trạng thái quản trị...
       </div>
     );
@@ -364,27 +364,27 @@ export function AdminDashboard() {
       <div className="mx-auto max-w-md py-12">
         <form
           onSubmit={handleSetup}
-          className="rounded-3xl border border-teal-200 bg-white p-8 shadow-sm space-y-5"
+          className="rounded-3xl border border-teal-200 dark:border-teal-900/70 bg-white dark:bg-slate-900 p-8 shadow-sm space-y-5"
         >
           <div className="text-center space-y-2">
-            <KeyRound className="w-10 h-10 text-teal-700 mx-auto" />
-            <h1 className="text-2xl font-extrabold text-slate-900">
+            <KeyRound className="w-10 h-10 text-teal-700 dark:text-teal-400 mx-auto" />
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
               Khởi tạo Quản trị viên
             </h1>
-            <p className="text-xs text-stone-500 leading-relaxed">
+            <p className="text-xs text-stone-500 dark:text-slate-400 leading-relaxed">
               Thiết lập tài khoản Admin duy nhất bằng email hoặc tên đăng nhập.
               Sau khi tạo xong, cổng khởi tạo sẽ khóa vĩnh viễn.
             </p>
           </div>
 
           {authError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-200">
               {authError}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Email hoặc tên đăng nhập *
             </label>
             <input
@@ -400,7 +400,7 @@ export function AdminDashboard() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-stone-600">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300">
               Mật khẩu (tối thiểu 8 ký tự, hỗ trợ cụm mật khẩu) *
             </label>
             <PasswordInput
@@ -411,21 +411,24 @@ export function AdminDashboard() {
             />
             {password.length > 0 && (
               <div className="space-y-1 pt-0.5">
-                <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden">
                   <div
                     className={`h-full transition-all duration-200 ${strength.barClass}`}
                     style={{ width: `${strength.pct}%` }}
                   />
                 </div>
-                <p className="text-[11px] font-medium text-stone-500">
-                  Độ mạnh: <strong className="text-slate-700">{strength.label}</strong>
+                <p className="text-[11px] font-medium text-stone-500 dark:text-slate-400">
+                  Độ mạnh:{" "}
+                  <strong className="text-slate-700 dark:text-slate-200">
+                    {strength.label}
+                  </strong>
                 </p>
               </div>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Xác nhận mật khẩu *
             </label>
             <PasswordInput
@@ -453,26 +456,26 @@ export function AdminDashboard() {
       <div className="mx-auto max-w-md py-12">
         <form
           onSubmit={handleLogin}
-          className="rounded-3xl border border-stone-200 bg-white p-8 shadow-sm space-y-5"
+          className="rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-sm space-y-5"
         >
           <div className="text-center space-y-2">
-            <ShieldCheck className="w-10 h-10 text-orange-600 mx-auto" />
-            <h1 className="text-2xl font-extrabold text-slate-900">
+            <ShieldCheck className="w-10 h-10 text-orange-600 dark:text-orange-400 mx-auto" />
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
               Đăng nhập Quản trị
             </h1>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-stone-500 dark:text-slate-400">
               Phiên bảo mật máy chủ (tự hết hạn sau 30 phút không hoạt động).
             </p>
           </div>
 
           {authError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-200">
               {authError}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Email hoặc tên đăng nhập
             </label>
             <input
@@ -487,7 +490,7 @@ export function AdminDashboard() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Mật khẩu
             </label>
             <PasswordInput
@@ -500,7 +503,7 @@ export function AdminDashboard() {
           <button
             type="submit"
             disabled={authBusy}
-            className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-teal-700 disabled:bg-stone-400 cursor-pointer"
+            className="w-full rounded-xl bg-slate-900 dark:bg-orange-600 py-3 text-sm font-bold text-white hover:bg-teal-700 dark:hover:bg-orange-700 disabled:bg-stone-400 cursor-pointer"
           >
             {authBusy ? "Đang xác thực..." : "Đăng nhập"}
           </button>
@@ -520,10 +523,10 @@ export function AdminDashboard() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
             Admin Portal · {adminUser}
           </span>
-          <h1 className="text-3xl font-extrabold text-slate-900 mt-1">
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
             Quản lý Cửa hàng & Đơn hàng
           </h1>
         </div>
@@ -534,7 +537,7 @@ export function AdminDashboard() {
               setPwMsg(null);
               setPwOpen((o) => !o);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             Đổi mật khẩu
@@ -542,7 +545,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => handleLogout(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-stone-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Đăng xuất
@@ -550,7 +553,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => handleLogout(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer"
           >
             Đăng xuất mọi thiết bị
           </button>
@@ -560,17 +563,17 @@ export function AdminDashboard() {
       {pwOpen && (
         <form
           onSubmit={handleChangePassword}
-          className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4 max-w-xl"
+          className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4 max-w-xl"
         >
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Đổi mật khẩu quản trị viên
           </h2>
           {pwMsg && (
             <div
               className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium ${
                 pwMsg.type === "ok"
-                  ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border border-rose-200 bg-rose-50 text-rose-800"
+                  ? "border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200"
+                  : "border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200"
               }`}
             >
               {pwMsg.type === "ok" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
@@ -578,7 +581,7 @@ export function AdminDashboard() {
             </div>
           )}
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Mật khẩu hiện tại *
             </label>
             <PasswordInput
@@ -588,7 +591,7 @@ export function AdminDashboard() {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-bold text-stone-600">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300">
               Mật khẩu mới (tối thiểu 8 ký tự) *
             </label>
             <PasswordInput
@@ -598,7 +601,7 @@ export function AdminDashboard() {
               minLength={8}
             />
             {newPw.length > 0 && (
-              <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden mt-1">
+              <div className="h-1.5 w-full rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden mt-1">
                 <div
                   className={`h-full transition-all duration-200 ${newPwStrength.barClass}`}
                   style={{ width: `${newPwStrength.pct}%` }}
@@ -607,7 +610,7 @@ export function AdminDashboard() {
             )}
           </div>
           <div>
-            <label className="block text-xs font-bold text-stone-600 mb-1">
+            <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
               Xác nhận mật khẩu mới *
             </label>
             <PasswordInput
@@ -621,7 +624,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() => setPwOpen(false)}
-              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold cursor-pointer"
+              className="rounded-xl border border-stone-200 dark:border-slate-700 px-4 py-2 text-xs font-bold cursor-pointer"
             >
               Đóng
             </button>
@@ -638,53 +641,53 @@ export function AdminDashboard() {
 
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-            <span className="text-xs font-bold text-stone-500">
+          <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
               Doanh thu (trừ đơn hủy)
             </span>
-            <p className="font-mono-num mt-2 text-2xl font-extrabold text-orange-600">
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-orange-600 dark:text-orange-400">
               {formatVnd(stats.totalRevenue)}
             </p>
           </div>
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-            <span className="text-xs font-bold text-stone-500">
+          <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
               Tổng đơn hàng
             </span>
-            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900">
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
               {stats.totalOrders}{" "}
-              <span className="text-xs font-medium text-amber-600">
+              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
                 ({stats.pendingOrders} chờ xác nhận)
               </span>
             </p>
           </div>
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-            <span className="text-xs font-bold text-stone-500">
+          <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500 dark:text-slate-400">
               Sản phẩm trong D1
             </span>
-            <p className="font-mono-num mt-2 text-2xl font-extrabold text-teal-700">
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-teal-700 dark:text-teal-400">
               {stats.totalProducts}
             </p>
           </div>
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-            <span className="text-xs font-bold text-stone-500 inline-flex items-center gap-1">
+          <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+            <span className="text-xs font-bold text-stone-500 dark:text-slate-400 inline-flex items-center gap-1">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
               Sắp hết hàng (≤ 10)
             </span>
-            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900">
+            <p className="font-mono-num mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
               {stats.lowStockCount}
             </p>
           </div>
         </div>
       )}
 
-      <div className="flex items-center gap-2 border-b border-stone-200 pb-3">
+      <div className="flex items-center gap-2 border-b border-stone-200 dark:border-slate-800 pb-3">
         <button
           type="button"
           onClick={() => setTab("products")}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold cursor-pointer ${
             tab === "products"
-              ? "bg-slate-900 text-white"
-              : "bg-white border border-stone-200 text-slate-700"
+              ? "bg-slate-900 dark:bg-orange-600 text-white"
+              : "bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
           }`}
         >
           <Package className="w-4 h-4" />
@@ -695,8 +698,8 @@ export function AdminDashboard() {
           onClick={() => setTab("orders")}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold cursor-pointer ${
             tab === "orders"
-              ? "bg-slate-900 text-white"
-              : "bg-white border border-stone-200 text-slate-700"
+              ? "bg-slate-900 dark:bg-orange-600 text-white"
+              : "bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
@@ -731,19 +734,19 @@ export function AdminDashboard() {
           {formOpen && (
             <form
               onSubmit={handleSaveProduct}
-              className="rounded-2xl border border-orange-200 bg-white p-6 shadow-md space-y-4"
+              className="rounded-2xl border border-orange-200 dark:border-orange-900/70 bg-white dark:bg-slate-900 p-6 shadow-md space-y-4"
             >
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                 {form.id ? `Chỉnh sửa sản phẩm #${form.id}` : "Thêm sản phẩm mới"}
               </h2>
               {formError && (
-                <div className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800">
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2 text-xs font-medium text-rose-800 dark:text-rose-200">
                   {formError}
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Tên sản phẩm *
                   </label>
                   <input
@@ -755,7 +758,7 @@ export function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Thương hiệu *
                   </label>
                   <input
@@ -767,7 +770,7 @@ export function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Danh mục
                   </label>
                   <select
@@ -785,7 +788,7 @@ export function AdminDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Giá bán (VNĐ) *
                   </label>
                   <input
@@ -798,7 +801,7 @@ export function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Tồn kho *
                   </label>
                   <input
@@ -811,7 +814,7 @@ export function AdminDashboard() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Đường dẫn ảnh (/images/...) *
                   </label>
                   <input
@@ -823,7 +826,7 @@ export function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 mb-1">
+                  <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                     Phân loại (cách nhau dấu phẩy)
                   </label>
                   <input
@@ -838,7 +841,7 @@ export function AdminDashboard() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-stone-600 mb-1">
+                <label className="block text-xs font-bold text-stone-600 dark:text-slate-300 mb-1">
                   Mô tả sản phẩm *
                 </label>
                 <textarea
@@ -852,7 +855,7 @@ export function AdminDashboard() {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={form.featured}
@@ -866,7 +869,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setFormOpen(false)}
-                    className="rounded-xl border border-stone-200 px-4 py-2 text-sm font-bold cursor-pointer"
+                    className="rounded-xl border border-stone-200 dark:border-slate-700 px-4 py-2 text-sm font-bold cursor-pointer"
                   >
                     Hủy
                   </button>
@@ -882,9 +885,9 @@ export function AdminDashboard() {
             </form>
           )}
 
-          <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
             <table className="w-full text-left text-sm">
-              <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+              <thead className="bg-stone-50 dark:bg-slate-950 text-xs uppercase text-stone-500 dark:text-slate-400 border-b border-stone-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3">Sản phẩm</th>
                   <th className="px-4 py-3">Danh mục</th>
@@ -893,26 +896,26 @@ export function AdminDashboard() {
                   <th className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
                 {filteredProducts.map((p) => (
-                  <tr key={p.id} className="hover:bg-stone-50/70">
+                  <tr key={p.id} className="hover:bg-stone-50/70 dark:hover:bg-slate-800/60">
                     <td className="px-4 py-3 flex items-center gap-3">
                       <img
                         src={p.image}
                         alt={p.name}
-                        className="h-10 w-10 rounded-lg bg-stone-100 p-1 object-contain shrink-0"
+                        className="h-10 w-10 rounded-lg bg-stone-100 dark:bg-white/95 p-1 object-contain shrink-0"
                       />
                       <div>
-                        <div className="font-bold text-slate-900">{p.name}</div>
-                        <div className="text-xs text-teal-700 font-semibold">
+                        <div className="font-bold text-slate-900 dark:text-white">{p.name}</div>
+                        <div className="text-xs text-teal-700 dark:text-teal-400 font-semibold">
                           {p.brand}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-stone-600">
+                    <td className="px-4 py-3 text-stone-600 dark:text-slate-300">
                       {CATEGORY_LABELS[p.category]}
                     </td>
-                    <td className="px-4 py-3 font-mono-num font-bold text-orange-600">
+                    <td className="px-4 py-3 font-mono-num font-bold text-orange-600 dark:text-orange-400">
                       {formatVnd(p.price)}
                     </td>
                     <td className="px-4 py-3 font-mono-num">{p.stock}</td>
@@ -921,7 +924,7 @@ export function AdminDashboard() {
                         type="button"
                         onClick={() => openEdit(p)}
                         aria-label={`Sửa ${p.name}`}
-                        className="inline-flex items-center rounded-lg border border-stone-200 p-1.5 text-slate-700 hover:bg-stone-100 cursor-pointer"
+                        className="inline-flex items-center rounded-lg border border-stone-200 dark:border-slate-700 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -929,7 +932,7 @@ export function AdminDashboard() {
                         type="button"
                         onClick={() => handleDeleteProduct(p.id, p.name)}
                         aria-label={`Xóa ${p.name}`}
-                        className="inline-flex items-center rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        className="inline-flex items-center rounded-lg border border-rose-200 dark:border-rose-900/70 p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -941,9 +944,9 @@ export function AdminDashboard() {
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-stone-50 dark:bg-slate-950 text-xs uppercase text-stone-500 dark:text-slate-400 border-b border-stone-200 dark:border-slate-800">
               <tr>
                 <th className="px-4 py-3">Mã đơn</th>
                 <th className="px-4 py-3">Khách hàng</th>
@@ -952,26 +955,26 @@ export function AdminDashboard() {
                 <th className="px-4 py-3">Trạng thái</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
               {orders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-stone-50/70">
-                  <td className="px-4 py-3 font-mono-num font-bold text-slate-900">
+                <tr key={ord.id} className="hover:bg-stone-50/70 dark:hover:bg-slate-800/60">
+                  <td className="px-4 py-3 font-mono-num font-bold text-slate-900 dark:text-white">
                     {ord.code}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-bold text-slate-900">
+                    <div className="font-bold text-slate-900 dark:text-white">
                       {ord.customerName}
                     </div>
-                    <div className="text-xs text-stone-500 font-mono-num">
+                    <div className="text-xs text-stone-500 dark:text-slate-400 font-mono-num">
                       {ord.phone}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs text-stone-600">
+                  <td className="px-4 py-3 text-xs text-stone-600 dark:text-slate-300">
                     {ord.items
                       .map((i) => `${i.productName} (${i.variant}) ×${i.quantity}`)
                       .join(", ")}
                   </td>
-                  <td className="px-4 py-3 font-mono-num font-bold text-orange-600">
+                  <td className="px-4 py-3 font-mono-num font-bold text-orange-600 dark:text-orange-400">
                     {formatVnd(ord.total)}
                   </td>
                   <td className="px-4 py-3">

@@ -27,20 +27,20 @@ export default async function ProductDetailPage({
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-12">
       <nav
         aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-stone-500"
+        className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-stone-500 dark:text-slate-400"
       >
-        <Link href="/" className="hover:text-slate-900">
+        <Link href="/" className="hover:text-slate-900 dark:hover:text-white">
           Trang chủ
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
         <Link
           href={`/products?category=${product.category}`}
-          className="hover:text-slate-900"
+          className="hover:text-slate-900 dark:hover:text-white"
         >
           {CATEGORY_LABELS[product.category]}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-slate-900 font-semibold truncate">
+        <span className="text-slate-900 dark:text-white font-semibold truncate">
           {product.name}
         </span>
       </nav>
@@ -48,8 +48,8 @@ export default async function ProductDetailPage({
       <ProductDetailClient product={product} />
 
       {related.length > 0 && (
-        <section className="pt-4 border-t border-stone-200">
-          <h2 className="text-xl font-extrabold text-slate-900 mb-5">
+        <section className="pt-4 border-t border-stone-200 dark:border-slate-800">
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mb-5">
             Sản phẩm cùng danh mục
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

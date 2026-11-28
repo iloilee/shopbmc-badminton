@@ -29,10 +29,10 @@ export default async function ProductsPage({
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <div className="mb-6">
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+        <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
           Kho hàng ShopBMC
         </span>
-        <h1 className="text-3xl font-extrabold text-slate-900 mt-1">
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
           Danh mục sản phẩm cầu lông
         </h1>
       </div>

@@ -63,11 +63,11 @@ function OrderLookupContent() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 space-y-8">
       <div className="text-center space-y-2">
-        <PackageSearch className="w-10 h-10 text-teal-700 mx-auto" />
-        <h1 className="text-3xl font-extrabold text-slate-900">
+        <PackageSearch className="w-10 h-10 text-teal-700 dark:text-teal-400 mx-auto" />
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
           Tra cứu đơn hàng
         </h1>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-stone-500 dark:text-slate-400">
           Nhập mã đơn hàng (ví dụ{" "}
           <button
             type="button"
@@ -75,7 +75,7 @@ function OrderLookupContent() {
               setCodeInput("BMC-202601");
               lookupOrder("BMC-202601");
             }}
-            className="font-mono-num font-bold text-orange-600 underline cursor-pointer"
+            className="font-mono-num font-bold text-orange-600 dark:text-orange-400 underline cursor-pointer"
           >
             BMC-202601
           </button>{" "}
@@ -86,7 +86,7 @@ function OrderLookupContent() {
               setCodeInput("BMC-202602");
               lookupOrder("BMC-202602");
             }}
-            className="font-mono-num font-bold text-orange-600 underline cursor-pointer"
+            className="font-mono-num font-bold text-orange-600 dark:text-orange-400 underline cursor-pointer"
           >
             BMC-202602
           </button>
@@ -96,7 +96,7 @@ function OrderLookupContent() {
 
       <form
         onSubmit={handleSubmit}
-        className="mx-auto max-w-xl flex gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-sm"
+        className="mx-auto max-w-xl flex gap-2 rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-sm"
       >
         <div className="flex flex-1 items-center px-3">
           <Search className="w-4 h-4 text-stone-400 mr-2" />
@@ -105,7 +105,7 @@ function OrderLookupContent() {
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
             placeholder="Nhập mã đơn BMC-XXXXXX..."
-            className="w-full bg-transparent text-sm font-mono-num uppercase focus:outline-none"
+            className="w-full !bg-transparent !border-0 text-sm font-mono-num uppercase focus:outline-none"
           />
         </div>
         <button
@@ -118,19 +118,19 @@ function OrderLookupContent() {
       </form>
 
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm font-medium text-rose-800">
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/60 p-4 text-center text-sm font-medium text-rose-800 dark:text-rose-200">
           {error}
         </div>
       )}
 
       {order && statusMeta && (
-        <div className="rounded-3xl border border-stone-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div className="rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 dark:border-slate-800 pb-4">
             <div>
-              <span className="text-xs font-bold uppercase text-stone-500">
+              <span className="text-xs font-bold uppercase text-stone-500 dark:text-slate-400">
                 Mã đơn hàng
               </span>
-              <h2 className="font-mono-num text-2xl font-extrabold text-slate-900">
+              <h2 className="font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
                 {order.code}
               </h2>
             </div>
@@ -150,8 +150,8 @@ function OrderLookupContent() {
                     key={s.step}
                     className={`rounded-xl border p-3 text-center text-xs font-bold ${
                       active
-                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                        : "border-stone-200 bg-stone-50 text-stone-400"
+                        ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300"
+                        : "border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-950 text-stone-400 dark:text-slate-500"
                     }`}
                   >
                     Bước {s.step}: {s.label}
@@ -161,78 +161,86 @@ function OrderLookupContent() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-stone-50 rounded-2xl p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-stone-50 dark:bg-slate-950 rounded-2xl p-4">
             <div>
-              <p className="text-stone-500">Người nhận</p>
-              <p className="font-bold text-slate-900">{order.customerName}</p>
+              <p className="text-stone-500 dark:text-slate-400">Người nhận</p>
+              <p className="font-bold text-slate-900 dark:text-white">
+                {order.customerName}
+              </p>
             </div>
             <div>
-              <p className="text-stone-500">Số điện thoại (đã che)</p>
-              <p className="font-mono-num font-bold text-slate-900">
+              <p className="text-stone-500 dark:text-slate-400">
+                Số điện thoại (đã che)
+              </p>
+              <p className="font-mono-num font-bold text-slate-900 dark:text-white">
                 {order.phone}
               </p>
             </div>
             <div>
-              <p className="text-stone-500">Địa chỉ giao hàng</p>
-              <p className="font-medium text-slate-900">{order.address}</p>
+              <p className="text-stone-500 dark:text-slate-400">
+                Địa chỉ giao hàng
+              </p>
+              <p className="font-medium text-slate-900 dark:text-slate-200">
+                {order.address}
+              </p>
             </div>
             <div>
-              <p className="text-stone-500">Thanh toán</p>
-              <p className="font-medium text-slate-900">
+              <p className="text-stone-500 dark:text-slate-400">Thanh toán</p>
+              <p className="font-medium text-slate-900 dark:text-slate-200">
                 {PAYMENT_METHOD_LABELS[order.paymentMethod]}
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-stone-100">
+          <div className="divide-y divide-stone-100 dark:divide-slate-800">
             {order.items.map((item) => (
               <div key={item.id} className="py-3 flex items-center gap-3">
                 <img
                   src={item.productImage}
                   alt={item.productName}
-                  className="h-14 w-14 rounded-lg bg-stone-100 p-1 object-contain"
+                  className="h-14 w-14 rounded-lg bg-stone-100 dark:bg-white/95 p-1 object-contain"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-slate-900">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {item.productName}
                   </p>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-stone-500 dark:text-slate-400">
                     Phân loại: {item.variant} · SL: {item.quantity}
                   </p>
                 </div>
-                <span className="font-mono-num text-sm font-bold text-slate-900">
+                <span className="font-mono-num text-sm font-bold text-slate-900 dark:text-white">
                   {formatVnd(item.lineTotal)}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-stone-200 pt-4 space-y-1.5 text-sm text-right">
-            <p className="text-stone-600">
+          <div className="border-t border-stone-200 dark:border-slate-800 pt-4 space-y-1.5 text-sm text-right">
+            <p className="text-stone-600 dark:text-slate-400">
               Tạm tính:{" "}
-              <span className="font-mono-num font-semibold">
+              <span className="font-mono-num font-semibold text-slate-900 dark:text-slate-100">
                 {formatVnd(order.subtotal)}
               </span>
             </p>
             {order.discount > 0 && (
-              <p className="text-teal-700">
+              <p className="text-teal-700 dark:text-teal-400">
                 Giảm giá ({order.couponCode}):{" "}
                 <span className="font-mono-num font-semibold">
                   -{formatVnd(order.discount)}
                 </span>
               </p>
             )}
-            <p className="text-stone-600">
+            <p className="text-stone-600 dark:text-slate-400">
               Phí vận chuyển:{" "}
-              <span className="font-mono-num font-semibold">
+              <span className="font-mono-num font-semibold text-slate-900 dark:text-slate-100">
                 {order.shippingFee === 0
                   ? "Miễn phí"
                   : formatVnd(order.shippingFee)}
               </span>
             </p>
-            <p className="text-lg font-extrabold text-slate-900 pt-1">
+            <p className="text-lg font-extrabold text-slate-900 dark:text-white pt-1">
               Tổng thanh toán:{" "}
-              <span className="font-mono-num text-orange-600">
+              <span className="font-mono-num text-orange-600 dark:text-orange-400">
                 {formatVnd(order.total)}
               </span>
             </p>
