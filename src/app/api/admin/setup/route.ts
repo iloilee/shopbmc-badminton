@@ -23,6 +23,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const repo = getStoreRepository();
+    if (await repo.hasAdminUser()) {
+      return NextResponse.json(
+        { error: "Tài khoản quản trị đã được khởi tạo." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const body = await req.json();
     const parsed = adminSetupSchema.safeParse(body);
     if (!parsed.success) {
@@ -36,7 +44,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const repo = getStoreRepository();
     const { hash, salt } = await hashPassword(parsed.data.password);
     const created = await repo.createInitialAdmin(
       parsed.data.identifier,

@@ -109,6 +109,10 @@ export class StoreServiceError extends Error {
 
 export const RATE_LIMIT_MAX_FAILS = 5;
 export const RATE_LIMIT_WINDOW_SEC = 15 * 60;
+export const ORDER_CREATE_RATE_LIMIT_MAX = 5;
+export const ORDER_CREATE_RATE_LIMIT_WINDOW_SEC = 10 * 60;
+export const ORDER_LOOKUP_RATE_LIMIT_MAX = 20;
+export const ORDER_LOOKUP_RATE_LIMIT_WINDOW_SEC = 5 * 60;
 
 function mapProduct(row: ProductRow): Product {
   return {
@@ -738,5 +742,48 @@ export class StoreRepository {
     for (const key of keys) {
       await this.db.run("DELETE FROM auth_attempts WHERE key = ?", [key]);
     }
+  }
+
+  async consumeRateLimit(
+    key: string,
+    maxRequests: number,
+    windowSec: number,
+    nowSec: number
+  ): Promise<{ allowed: boolean; remaining: number; retryAfterSec: number }> {
+    const row = await this.db.get<AuthAttemptRow>(
+      "SELECT * FROM auth_attempts WHERE key = ?",
+      [key]
+    );
+
+    if (!row || nowSec - row.window_start >= windowSec) {
+      const windowEnd = nowSec + windowSec;
+      await this.db.run(
+        `INSERT INTO auth_attempts (key, failed_count, window_start, locked_until)
+         VALUES (?, 1, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET failed_count = 1, window_start = ?, locked_until = ?`,
+        [key, nowSec, windowEnd, nowSec, windowEnd]
+      );
+      return {
+        allowed: true,
+        remaining: Math.max(0, maxRequests - 1),
+        retryAfterSec: 0,
+      };
+    }
+
+    if (row.failed_count >= maxRequests) {
+      const retryAfterSec = Math.max(1, row.window_start + windowSec - nowSec);
+      return { allowed: false, remaining: 0, retryAfterSec };
+    }
+
+    const nextCount = row.failed_count + 1;
+    await this.db.run(
+      "UPDATE auth_attempts SET failed_count = ? WHERE key = ?",
+      [nextCount, key]
+    );
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - nextCount),
+      retryAfterSec: 0,
+    };
   }
 }
